@@ -1,31 +1,29 @@
 import { describe, expect, test } from 'bun:test';
-import { bandEdges, computeAlerts, presets, STAGES } from './presets';
+import { bandEdges, computeAlerts, PHASES, presets } from './presets';
 import { createInitialState } from './state';
 
 describe('presets', () => {
+  test('Default sends the firmware defaults (esp32/include/app/config.h)', () => {
+    const fallback = presets.find((preset) => preset.id === 'default');
+    expect(presets[0]).toBe(fallback!);
+    PHASES.forEach((phase) => expect(bandEdges(fallback![phase].rh)).toEqual([85, 86, 88, 92]));
+    expect(fallback!.fruit.fae).toEqual({ on_s: 15, off_s: 585 });
+  });
+
   test.each(presets.map((preset) => [preset.id, preset] as const))(
-    '%s gives the firmware ordered band edges within 0-100 for every stage',
+    '%s gives the firmware ordered band edges within 0-100 for both phases',
     (_id, preset) => {
-      STAGES.forEach((stage) => {
-        const edges = bandEdges(preset.stages[stage].rh);
+      PHASES.forEach((phase) => {
+        const edges = bandEdges(preset[phase].rh);
         expect(edges).toEqual([...edges].sort((a, b) => a - b));
         expect(edges[0]).toBeGreaterThan(0);
         expect(edges[3]).toBeLessThanOrEqual(100);
       });
+      expect(preset.fruit.fae.on_s).toBeGreaterThan(0);
+      expect(preset.fruit.fae.off_s).toBeGreaterThan(0);
+      expect(preset.colonize.fae).toBeUndefined();
     },
   );
-
-  test('fruiting stages carry a fresh-air timer and colonize does not', () => {
-    presets.forEach((preset) => {
-      expect(preset.stages.colonize.fae).toBeUndefined();
-      expect(preset.stages.pin.fae?.on_s).toBeGreaterThan(0);
-      expect(preset.stages.grow.fae?.on_s).toBeGreaterThan(0);
-    });
-  });
-
-  test('every preset names its sources', () => {
-    presets.forEach((preset) => expect(preset.sources.length).toBeGreaterThan(0));
-  });
 });
 
 describe('computeAlerts', () => {
@@ -35,14 +33,20 @@ describe('computeAlerts', () => {
     status: { fan: false, uptime_s: 1, rssi: -50, ...status },
   });
 
-  test('warns when a colonizing tub dries out and the room is too warm', () => {
+  test('warns about a drying tub and a warm room while AUTO runs a preset', () => {
     const alerts = computeAlerts(
-      stateWith({ mode: 'colonize', preset: 'lions-mane/colonize', current_band: 'too_dry', rh_dry_below: 85, temperature_c: 28 }),
+      stateWith({ automation_enabled: true, preset: 'lions-mane', current_band: 'too_dry', rh_dry_below: 88, temperature_c: 28 }),
     );
     expect(alerts).toHaveLength(2);
   });
 
-  test('stays quiet in manual mode', () => {
-    expect(computeAlerts(stateWith({ mode: 'manual', current_band: 'too_dry', temperature_c: 40 }))).toEqual([]);
+  test('a wet colonizing tub is normal, a wet fruiting tub is not', () => {
+    const wet = { automation_enabled: true, current_band: 'too_wet', rh_wet_above: 94 };
+    expect(computeAlerts(stateWith({ ...wet, phase: 'colonize' }))).toEqual([]);
+    expect(computeAlerts(stateWith({ ...wet, phase: 'fruit' }))).toHaveLength(1);
+  });
+
+  test('stays quiet with AUTO off', () => {
+    expect(computeAlerts(stateWith({ automation_enabled: false, current_band: 'too_dry', temperature_c: 40 }))).toEqual([]);
   });
 });
