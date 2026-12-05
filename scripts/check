@@ -17,5 +17,5 @@ echo "==> esp32: host-side unit tests"
 done)
 python3 esp32/scripts/ota_password.py
 
-echo "==> server: install, types"
-(cd server && bun install --frozen-lockfile && bun x tsc --noEmit)
+echo "==> server: install, types, tests"
+(cd server && bun install --frozen-lockfile && bun x tsc --noEmit && bun test)

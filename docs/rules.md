@@ -2,48 +2,44 @@
 
 This project controls a monotub with one humidity sensor, one fan relay, and one mist relay.
 
-The control law is one linear model: classify the humidity into a **band**, then read
-the mist and fan action straight off a single table. Airflow rises monotonically with
-humidity; mist falls monotonically with it. There are no hidden timers or derived
-thresholds — what you set is what runs.
+The box runs in one of three **modes**. In the two automated ones, the humidity is
+classified into a **band**, and the mist and fan actions are read straight off a single
+table. The firmware knows nothing about mushrooms; species live in the server's presets
+(`server/src/domain/monotub/presets.json`), which only send numbers to the box.
 
 ## Quick Rule Chart
 
 ```mermaid
 flowchart TD
-  A[Automation state] -->|OFF| M[Manual mode]
-  M --> M1[Fan: x toggles ON/OFF]
-  M --> M2[Mist: m toggles ON/OFF]
-  M --> M3[Humidity rules inactive]
-
-  A -->|ON| B{Smoothed RH}
-  B -->|below dry_below 85%| D1[TooDry — mist ON · fan off]
-  B -->|85–86%| D2[Recovering — mist hold · fan off]
-  B -->|86–88%| D3[Healthy — mist hold · fan off]
-  B -->|88–92%| D4[Drying — mist OFF · short fan nudges]
-  B -->|at/above wet_above 92%| D5[TooWet — mist OFF · short fan nudges]
+  A[Mode] -->|manual| M[FAN and MIST switches drive the relays]
+  A -->|colonize| C[Fan and mist held off · bands only watched · too_dry raises an alert]
+  A -->|fruit| F{Smoothed RH}
+  F -->|below dry_below| D1[TooDry: mist ON]
+  F -->|dry_below–band_high| D2[Recovering / Healthy: mist hold]
+  F -->|at/above band_high| D4[Drying / TooWet: mist OFF · extra vent nudges]
+  A -->|fruit| T[Fresh-air timer: fan fae_on every fae_on + fae_off seconds, whatever the RH]
 
   H[A new band must hold for band_hold seconds before its action engages]
-
-  S[Simulation ON] --> S1[Use simulated RH instead of sensor RH] --> B
-  R[Relay resync] --> R1[ESP32 force-applies current desired relay state]
+  S[Simulation ON] --> S1[Use simulated RH instead of sensor RH] --> F
 ```
 
 ## Who Controls What
 
-The ESP32 is the source of truth for the relays. The server and TUI only send commands
-and display the latest ESP32 status.
+The ESP32 is the source of truth for the relays. The server, panel and TUI only send
+commands and display the latest ESP32 status.
 
-**Automation ON (grow mode)** — one master switch for all logic:
+- **Manual** (service mode): FAN and MIST toggle the relays; humidity changes nothing.
+  Leaving an automated mode for manual keeps the relays as they are at that moment.
+- **Colonize**: both relays held off. Fresh air during spawn run cues early fruiting and
+  dries the surface; the tub makes its own humidity. The bands still classify, so a
+  drying tub shows as `too_dry` and the server raises an alert.
+- **Fruit**: mist follows the band table, the fan runs on the fresh-air timer for CO2 and
+  adds vent nudges when RH is above `band_high`.
 
-- Mist and fan are both driven by the humidity band (table below).
-- Manual `x` / `m` are disabled; use **Automation OFF** for service.
-
-**Automation OFF (service mode)** — manual only:
-
-- Fan: `x` toggles the relay.
-- Mist: `m` toggles the relay.
-- Humidity rules are inactive.
+Picking a preset stage in the panel's grow dialog (AUTO) sends its band edges and
+fresh-air timer, then the preset label (`lions-mane/grow`), then the mode:
+`colonize` → Colonize, `pin` and `grow` → Fruit. The box stores the label and the date
+the mode last changed (NTP), so the panel and tray can show `Lion's mane · grow · day 3`.
 
 ## The Band Table
 
@@ -86,30 +82,28 @@ Mist follows the table's mist column, which is deliberate hysteresis:
 - Above `band_high` (`88%`): mist OFF.
 - In between (`85–88%`): mist holds its previous state.
 
-That hold zone prevents the mist relay from flickering around one exact number. When
-automation is OFF, `m` toggles mist manually and humidity does not control it.
+That hold zone prevents the mist relay from flickering around one exact number. In
+Colonize the mist stays off; in Manual `m` toggles it.
 
-## Fan Rules
+## Fan Rules (Fruit)
 
-The fan is a conservative wetness correction, not continuous FAE. Polyfill provides the
-baseline air exchange; the fan only gives short nudges when humidity is above the healthy
-band.
+Two independent duty cycles share the fan relay; the fan runs when either is on.
 
-- **Off** (`TooDry`, `Recovering`, and `Healthy`, below `88%`): fan idle.
-- **Nudge** (`Drying` and `TooWet`, at/above `88%`): short timed fan cycle.
-  Default `5s` ON / `90s` OFF.
+- **Fresh air**: `fae_on` seconds every `fae_on + fae_off` seconds, whatever the humidity
+  (default `15s` / `585s`). Sources state fresh air as air exchanges per hour or CO2 ppm,
+  which this box cannot measure, so the timer is a starting point to calibrate on the tub.
+- **Vent nudge** (`Drying` and `TooWet`, at/above `band_high`): `vent_on` seconds on,
+  `vent_off` seconds off (default `5s` / `90s`).
 
-Once nudging starts, the ON phase stops by timer, not by waiting for RH to fall. The cycle
-fully stops only after RH returns below `band_high` and that band passes `band_hold`.
+Each cycle remembers when it last stopped. A cycle that restarts within its off period
+waits out the rest of it first: a 5 s vent drops RH out of `Drying`, which stopped the
+cycle, and RH climbed back within ~45 s, so every return vented at once and the fan ran
+every ~50 s instead of every 95 s (measured 2026-12-05 on the tub).
 
-## Automation OFF Rules
+## If the Sensor Fails
 
-When automation is OFF:
-
-- Humidity rules do not control fan or mist.
-- Fan is manual with the `x` key.
-- Mist is manual with the `m` key.
-- Band edges and nudge settings are informational only.
+- Fruit: mist held ON, fresh air keeps its timer, vent nudges stop.
+- Colonize: everything stays off; the server alerts `Sensor not reading`.
 
 ## Simulation Rules
 
@@ -143,13 +137,13 @@ match the ESP32's current software state.
 
 Fan section:
 
-- `x` toggles manual fan only when automation is OFF.
+- `x` toggles manual fan only in Manual mode.
 No fan timing edits are exposed in the TUI; nudge timing is configured over MQTT / the
 server API.
 
 Mist section:
 
-- `m` toggles manual mist only when automation is OFF.
+- `m` toggles manual mist only in Manual mode.
 
 Sensor section:
 
@@ -159,7 +153,7 @@ Sensor section:
 
 Automation section:
 
-- `a` toggles automation ON/OFF.
+- `a` toggles between Fruit and Manual (the TUI does not pick presets; use the panel).
 
 Device section:
 

@@ -10,6 +10,8 @@ export type HumidityBand =
   | 'drying'
   | 'too_wet';
 
+export type GrowMode = 'manual' | 'colonize' | 'fruit';
+
 export type FanStatus = {
   fan: boolean;
   mist?: boolean;
@@ -26,6 +28,9 @@ export type FanStatus = {
   environment_ok?: boolean;
   smoothed_humidity_percent?: number;
   automation_enabled?: boolean;
+  mode?: GrowMode;
+  preset?: string;
+  phase_started_at?: number;
   simulation_enabled?: boolean;
   simulated_humidity_percent?: number;
   // Band model.
@@ -41,6 +46,11 @@ export type FanStatus = {
   vent_off_seconds?: number;
   duty_fan_on?: boolean;
   next_duty_toggle_s?: number;
+  // Fresh-air timer (Fruit mode).
+  fae_on_seconds?: number;
+  fae_off_seconds?: number;
+  fae_fan_on?: boolean;
+  next_fae_toggle_s?: number;
 };
 
 export type DesiredFanState = {
