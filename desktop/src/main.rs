@@ -66,6 +66,7 @@ fn main() {
                 app,
                 &[
                     &readings,
+                    &phase,
                     &activity,
                     &separator,
                     &toggle,
