@@ -46,7 +46,6 @@ void prefsLoad() {
   char presetLabel[PRESET_LABEL_MAX + 1] = {};
   store.getString("preset", presetLabel, sizeof(presetLabel));
   g.grow.presetLabel = presetLabel;
-  g.grow.phaseStartedAt = store.getUInt("phase_at", 0);
   g.humiditySettings.rhDryBelow =
       store.getFloat("dry_below", DEFAULT_RH_DRY_BELOW);
   g.humiditySettings.rhBandLow = store.getFloat("band_low", DEFAULT_RH_BAND_LOW);
@@ -125,7 +124,6 @@ void prefsSave() {
   store.putUInt("fae_off", g.fanSettings.faeOffSeconds);
   store.putUChar("mode", (uint8_t)g.grow.mode);
   store.putString("preset", g.grow.presetLabel);
-  store.putUInt("phase_at", g.grow.phaseStartedAt);
   store.putFloat("dry_below", g.humiditySettings.rhDryBelow);
   store.putFloat("band_low", g.humiditySettings.rhBandLow);
   store.putFloat("band_high", g.humiditySettings.rhBandHigh);

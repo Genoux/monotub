@@ -54,8 +54,6 @@ struct GrowSettings {
   GrowMode mode = GrowMode::Manual;
   // Set by the server when a preset stage is applied; the firmware only stores and reports it.
   String presetLabel;
-  // Unix seconds when the mode last changed; 0 until NTP has synced.
-  uint32_t phaseStartedAt = 0;
 };
 
 struct HumiditySettings {
@@ -89,8 +87,6 @@ struct DutyCycle {
 struct RuntimeState {
   DutyCycle ventCycle = DutyCycle("VENT");
   DutyCycle faeCycle = DutyCycle("FAE");
-  // Mode change made before NTP synced; phaseStartedAt is back-dated once it does.
-  uint32_t phaseChangedAtMillis = 0;
   // Humidity band debounce.
   HumidityBand currentBand = HumidityBand::Unknown;   // candidate from latest RH
   HumidityBand engagedBand = HumidityBand::Unknown;   // acted-upon band (after hold)

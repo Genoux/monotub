@@ -38,8 +38,8 @@ commands and display the latest ESP32 status.
 
 Picking a preset stage in the panel's grow dialog (AUTO) sends its band edges and
 fresh-air timer, then the preset label (`lions-mane/grow`), then the mode:
-`colonize` → Colonize, `pin` and `grow` → Fruit. The box stores the label and the date
-the mode last changed (NTP), so the panel and tray can show `Lion's mane · grow · day 3`.
+`colonize` → Colonize, `pin` and `grow` → Fruit. The box stores the label, so the panel
+and tray can show `Lion's mane · grow`.
 
 ## The Band Table
 

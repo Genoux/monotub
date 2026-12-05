@@ -21,7 +21,6 @@ struct Grow {
     mode: String,
     preset_name: Option<String>,
     stage: Option<String>,
-    day: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -71,7 +70,6 @@ fn describe_phase(grow: Option<&Grow>) -> String {
     [
         grow.preset_name.clone(),
         Some(grow.stage.clone().unwrap_or_else(|| grow.mode.clone())),
-        grow.day.map(|day| format!("day {day}")),
     ]
     .into_iter()
     .flatten()
