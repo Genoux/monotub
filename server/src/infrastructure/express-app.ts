@@ -1,6 +1,7 @@
 import path from 'node:path';
 import express, { type Express } from 'express';
 import { registerFanControlHttpRoutes } from '../features/fan-control/http-routes';
+import { registerGrowPresetHttpRoutes } from '../features/grow-presets/http-routes';
 import type { MonotubState } from '../domain/monotub/types';
 
 type CreateExpressAppOptions = {
@@ -24,6 +25,7 @@ export const createExpressApp = ({
     getState: () => state,
     publish,
   });
+  registerGrowPresetHttpRoutes(app, { publish });
 
   return app;
 };

@@ -42,6 +42,7 @@ body {
   background: transparent; font-size: 12px; line-height: 1;
 }
 .help-open:hover, .help-close:hover { background: var(--ink-hover); }
+.grow-line { margin-left: auto; font-size: 13px; line-height: 20px; text-transform: uppercase; }
 .app > .bar { align-items: flex-start; }
 /* Doto's "?" carries its right bearing; 1px left padding centres it in the box. */
 .help-open { padding-left: 1px; }
@@ -69,6 +70,9 @@ body {
 .help th, .help td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--ink-dim); }
 .help th, .help td:first-child { white-space: nowrap; }
 .help th { font-weight: 700; }
+.help .key-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.help .key { font-family: "Doto", monospace; font-weight: 900; }
+.help a { color: inherit; word-break: break-all; }
 
 .display { display: flex; flex-direction: column; container-type: inline-size; }
 .ann-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
@@ -155,6 +159,7 @@ body {
 <main class="app" aria-label="Monotub control panel">
   <header class="bar">
     <h1>MONOTUB</h1>
+    <span class="grow-line" id="grow-line"></span>
     <button class="help-open" id="help-open" aria-label="How the automation works" aria-haspopup="dialog">?</button>
   </header>
 
@@ -162,7 +167,7 @@ body {
     <div class="ann-row">
       <div class="ann" id="bands"></div>
       <div class="keys" role="group" aria-label="Controls">
-        <button class="key" data-key="auto" aria-pressed="false">AUTO</button>
+        <button class="key" data-key="auto" aria-pressed="false" aria-haspopup="dialog">AUTO</button>
         <button class="key" data-key="fan" aria-pressed="false"><svg class="fan-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 6.6C8 3 8.9 1 10.6 1s2.7 2.2 0 4.9M9.4 8c3.6 0 5.6.9 5.6 2.6s-2.2 2.7-4.9 0M8 9.4c0 3.6-.9 5.6-2.6 5.6S2.7 12.8 5.4 10.1M6.6 8C3 8 1 7.1 1 5.4s2.2-2.7 4.9 0"/><circle cx="8" cy="8" r="1.5"/></svg>FAN</button>
         <button class="key" data-key="mist" aria-pressed="false">MIST</button>
       </div>
@@ -196,18 +201,27 @@ body {
   </div>
 </dialog>
 
+<dialog class="help" id="grow" aria-labelledby="grow-title">
+  <div class="help-sheet" tabindex="-1" autofocus>
+    <header class="bar">
+      <h2 id="grow-title">Grow</h2>
+      <button class="help-close" id="grow-close" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg></button>
+    </header>
+    <div id="grow-body"></div>
+  </div>
+</dialog>
+
 <script>
 const POLL_MS = 2000;
 const GRAPH_BARS = 60;
 const BAND_LABELS = ["dry", "recovering", "healthy", "drying", "wet"];
+const STAGES = ["colonize", "pin", "grow"];
 const KEY_REQUESTS = {
-  auto: (pressed) => ["/automation-settings", { automation_enabled: !pressed }],
   fan: (pressed) => ["/fan", { enabled: !pressed }],
   mist: (pressed) => ["/mist", { enabled: !pressed }],
 };
 
 const KEY_EXPECTED_STATE = {
-  auto: (state, on) => ({ ...state, desired: { ...state.desired, automation_enabled: on } }),
   fan: (state, on) => ({ ...state, fan: on ? "ON" : "OFF" }),
   mist: (state, on) => ({ ...state, mist: on ? "ON" : "OFF" }),
 };
@@ -218,6 +232,8 @@ let keyError = null;
 // Bumped by every key press; a poll that started before one would undo its optimistic state.
 let keyGeneration = 0;
 let history = [];
+let presetCatalog = null;
+let chosenPresetId = null;
 const byId = (id) => document.getElementById(id);
 // The desktop shell opens /?widget: the same screen without the plate and graph labels.
 document.documentElement.classList.toggle("widget", new URLSearchParams(location.search).has("widget"));
@@ -293,10 +309,25 @@ function formatAgo(iso) {
 
 const signalBarCount = (rssi) => !isNumber(rssi) ? 0 : rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : 1;
 
+const activeMode = (status) => status?.mode ?? (status?.automation_enabled ? "fruit" : "manual");
+
+function activePreset(status) {
+  const [id, stage] = (status?.preset ?? "").split("/");
+  const preset = presetCatalog?.presets.find((candidate) => candidate.id === id);
+  return preset && STAGES.includes(stage) ? { preset, stage } : null;
+}
+
+// The server words the phase (crop, stage, day) once for the panel and the tray.
+function growLine(grow) {
+  if (!grow) return "";
+  if (grow.mode === "manual") return "manual";
+  return [grow.preset_name, grow.stage ?? grow.mode, grow.day ? `day ${grow.day}` : null].filter(Boolean).join(" · ");
+}
+
 function keyStates(state) {
   const status = state?.status;
   return {
-    auto: state?.desired?.automation_enabled ?? status?.automation_enabled ?? false,
+    auto: activeMode(status) !== "manual",
     fan: state?.fan === "ON",
     mist: state?.mist === "ON",
   };
@@ -307,7 +338,7 @@ function noticeText() {
   if (keyError) return keyError;
   if (snapshot?.connected === "offline") return "Device offline — showing its last report";
   if (snapshot && !snapshot.status) return "Waiting for the device to report";
-  return "";
+  return (snapshot?.alerts ?? []).join(" · ");
 }
 
 function renderGraph(edges) {
@@ -331,6 +362,7 @@ function render() {
 
   drawDigits(byId("rh-digits"), isNumber(humidity) ? humidity.toFixed(1).padStart(4, "0") : "--.-");
   drawDigits(byId("temp-digits"), isNumber(temperature) ? temperature.toFixed(1) : "--.-");
+  byId("grow-line").textContent = growLine(snapshot?.grow);
   byId("bands").innerHTML = BAND_LABELS.map((label) => `<span class="${label === band ? "on" : ""}">${label}</span>`).join("");
   renderGraph(edges);
 
@@ -340,7 +372,7 @@ function render() {
     const locked = controlsLive && name !== "auto" && keys.auto;
     key.disabled = !controlsLive || locked;
     key.classList.toggle("locked", locked);
-    key.title = locked ? "Controlled by AUTO" : "";
+    key.title = locked ? `Controlled by ${activeMode(status).toUpperCase()}` : name === "auto" ? "Choose the crop and stage" : "";
   });
 
   const barCount = signalBarCount(status?.rssi);
@@ -351,6 +383,7 @@ function render() {
   byId("last-report").textContent = formatAgo(snapshot?.lastSeenAt);
   byId("notice").textContent = noticeText();
   if (byId("help").open) renderHelp();
+  if (byId("grow").open) renderGrow();
 }
 
 async function fetchState() {
@@ -394,6 +427,97 @@ async function sendKey(name) {
   }
 }
 
+async function postJson(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({}));
+    throw new Error(error ?? `HTTP ${response.status}`);
+  }
+}
+
+async function fetchPresets() {
+  try {
+    const response = await fetch("/presets", { cache: "no-store" });
+    if (response.ok) presetCatalog = await response.json();
+  } catch {
+    // The grow dialog says the list is missing; the rest of the panel works without it.
+  }
+  render();
+}
+
+async function chooseStage(stage) {
+  const body = stage === "manual" ? ["/mode", { mode: "manual" }] : ["/preset", { id: chosenPresetId, stage }];
+  try {
+    await postJson(...body);
+    keyGeneration += 1;
+    keyError = null;
+    const status = snapshot?.status ?? {};
+    const mode = stage === "manual" ? "manual" : stage === "colonize" ? "colonize" : "fruit";
+    const preset = stage === "manual" ? status.preset : `${chosenPresetId}/${stage}`;
+    snapshot = { ...snapshot, status: { ...status, mode, preset, automation_enabled: mode !== "manual" } };
+  } catch (error) {
+    keyError = `${stage.toUpperCase()} failed: ${error.message}`;
+  }
+  render();
+}
+
+const range = ([low, high], unit) => `${low}–${high}${unit}`;
+const duration = (seconds) => seconds >= 60 ? `${Math.round(seconds / 60)}&nbsp;min` : `${seconds}&nbsp;s`;
+
+function stageRows(preset, currentStage) {
+  return STAGES.map((stage) => {
+    const settings = preset.stages[stage];
+    const fan = settings.fae ? `${duration(settings.fae.on_s)} every ${duration(settings.fae.on_s + settings.fae.off_s)}` : "off";
+    const mist = stage === "colonize" ? "off" : `below ${settings.rh[0]}%`;
+    return `<tr class="${stage === currentStage ? "current" : ""}"><td>${stage}</td><td>${range(settings.rh, "%")}</td><td>${range(settings.temp_c, "&nbsp;°C")}</td><td>${mist}</td><td>${fan}</td></tr>`;
+  }).join("");
+}
+
+function renderGrow() {
+  const status = snapshot?.status;
+  if (!presetCatalog) {
+    byId("grow-body").innerHTML = "<p>The crop list did not load; check the server.</p>";
+    return;
+  }
+  const active = activePreset(status);
+  const mode = activeMode(status);
+  chosenPresetId ??= active?.preset.id ?? presetCatalog.presets[0].id;
+  const preset = presetCatalog.presets.find((candidate) => candidate.id === chosenPresetId);
+  const currentStage = mode === "manual" || active?.preset.id !== preset.id ? null : active.stage;
+  const live = Boolean(status) && snapshot.connected !== "offline";
+  const button = (key, value, label, pressed) =>
+    `<button class="key" data-${key}="${value}" aria-pressed="${pressed}" ${live || key === "preset" ? "" : "disabled"}>${label.toUpperCase()}</button>`;
+  byId("grow-body").innerHTML = `
+    <h3>Crop</h3>
+    <div class="key-row">${presetCatalog.presets.map((candidate) => button("preset", candidate.id, candidate.name, candidate.id === preset.id)).join("")}</div>
+    <p><b>${preset.name}</b> (<i>${preset.species}</i>), from ${preset.evidence}.</p>
+    <h3>Stage</h3>
+    <div class="key-row">${[...STAGES.map((stage) => button("stage", stage, stage, stage === currentStage)), button("stage", "manual", "manual", mode === "manual")].join("")}</div>
+    <p>Colonize holds fan and mist off and only warns when the tub dries out. Pin and grow run the mist from humidity and the fan on a fresh-air timer. Manual hands FAN and MIST to you.</p>
+    <table>
+      <thead><tr><th>Stage</th><th>RH</th><th>Temp</th><th>Mist</th><th>Fresh air</th></tr></thead>
+      <tbody>${stageRows(preset, currentStage)}</tbody>
+    </table>
+    <h3>Notes</h3>
+    <ul>${preset.notes.map((note) => `<li>${note}</li>`).join("")}<li>${presetCatalog.fresh_air_note}</li></ul>
+    <h3>Sources</h3>
+    <ul>${preset.sources.map((url) => `<li><a href="${url}" target="_blank" rel="noopener">${url}</a></li>`).join("")}</ul>`;
+}
+
+byId("grow-body").addEventListener("click", (event) => {
+  const target = event.target.closest("button");
+  if (target?.dataset.preset) {
+    chosenPresetId = target.dataset.preset;
+    renderGrow();
+  } else if (target?.dataset.stage) {
+    chooseStage(target.dataset.stage);
+  }
+});
+
 // Firmware defaults (docs/rules.md › The Band Table), shown until the device reports its own values.
 const DEFAULT_RULES = {
   rh_dry_below: 85, rh_band_low: 86, rh_band_high: 88, rh_wet_above: 92,
@@ -417,8 +541,8 @@ function helpNow(status) {
   const settling = isNumber(status.band_hold_remaining_s) && status.band_hold_remaining_s > 0
     ? ` A band change is settling: ${status.band_hold_remaining_s} s left.` : "";
   const mode = keys.auto
-    ? `Automation is <b>on</b>. ${band ? `Smoothed RH ${percent(humidity)}, engaged band <b class="now">${band}</b>.` : `Smoothed RH ${percent(humidity)}; the band shows once the firmware reports it.`}${settling}`
-    : "Automation is <b>off</b>: FAN and MIST are manual and humidity changes nothing.";
+    ? `The box is in <b>${activeMode(status)}</b> mode. ${band ? `Smoothed RH ${percent(humidity)}, engaged band <b class="now">${band}</b>.` : `Smoothed RH ${percent(humidity)}; the band shows once the firmware reports it.`}${settling}`
+    : "The box is in <b>manual</b> mode: FAN and MIST are yours and humidity changes nothing.";
   const simulation = status.simulation_enabled ? ` <b>Simulation is on</b>: the rules use ${percent(status.simulated_humidity_percent)}, not the sensor.` : "";
   return `<p>${mode} Mist is <b>${keys.mist ? "on" : "off"}</b>, fan is <b>${keys.fan ? "on" : "off"}</b>.${simulation}</p>`;
 }
@@ -445,18 +569,20 @@ function renderHelp() {
     <h3>Right now</h3>
     ${helpNow(status)}
     <h3>Bands</h3>
-    <p>With AUTO on, the firmware sorts the smoothed humidity into a band and each band always does the same thing.${rules.reported ? "" : " <b>Showing firmware defaults</b>: the device has not reported its own values (it needs the band-model firmware)."}</p>
+    <p>In colonize and fruit modes, the firmware sorts the smoothed humidity into a band and each band always does the same thing.${rules.reported ? "" : " <b>Showing firmware defaults</b>: the device has not reported its own values (it needs the band-model firmware)."}</p>
     <table>
       <thead><tr><th>Band</th><th>Humidity</th><th>Mist</th><th>Fan</th></tr></thead>
       <tbody>${helpBandRows(rules, currentBand)}</tbody>
     </table>
     <h3>Rules</h3>
     <ul>
-      <li><b>Mist</b> turns on below ${percent(rules.rh_dry_below)} and off at or above ${percent(rules.rh_band_high)}. In between it keeps whatever it was doing, so it never flickers around one number.</li>
-      <li><b>Fan</b> only nudges when it is too wet: ${rules.vent_on_seconds}&nbsp;s on, ${rules.vent_off_seconds}&nbsp;s off, at or above ${percent(rules.rh_band_high)}. It stops once humidity is back below that and has settled.</li>
+      <li><b>Colonize</b> keeps fan and mist off whatever the humidity; the bands only show, and dry raises a warning.</li>
+      <li><b>Mist</b> (fruit) turns on below ${percent(rules.rh_dry_below)} and off at or above ${percent(rules.rh_band_high)}. In between it keeps whatever it was doing, so it never flickers around one number.</li>
+      <li><b>Fresh air</b> (fruit): the fan runs ${status?.fae_on_seconds ?? "—"}&nbsp;s every ${isNumber(status?.fae_on_seconds) ? status.fae_on_seconds + status.fae_off_seconds : "—"}&nbsp;s whatever the humidity, for CO2.</li>
+      <li><b>Too wet</b> (fruit): extra nudges, ${rules.vent_on_seconds}&nbsp;s on and at least ${rules.vent_off_seconds}&nbsp;s apart, at or above ${percent(rules.rh_band_high)}.</li>
       <li><b>Settling</b>: a new band must hold for ${rules.band_hold_seconds}&nbsp;s before its action starts, so a short spike changes nothing.</li>
-      <li><b>Sensor failure</b>: with AUTO on and no readable humidity, the firmware keeps mist <b>on</b> and the fan off until the sensor answers again.</li>
-      <li><b>AUTO off</b> is service mode: FAN and MIST toggle the relays directly and the bands are ignored.</li>
+      <li><b>Sensor failure</b>: in fruit mode the firmware keeps mist <b>on</b> and fresh air on its timer until the sensor answers again; colonize stays off.</li>
+      <li><b>Manual</b> is service mode: FAN and MIST toggle the relays directly and the bands are ignored.</li>
       <li><b>Restarts and updates</b>: both relays stay off for 5&nbsp;s after the board boots and during a firmware update.</li>
     </ul>`;
 }
@@ -466,16 +592,22 @@ byId("help-open").addEventListener("click", () => {
   byId("help").showModal();
 });
 byId("help-close").addEventListener("click", () => byId("help").close());
+byId("grow-close").addEventListener("click", () => byId("grow").close());
 // A target check alone also fires on the dialog's scrollbar and on drags released outside.
-byId("help").addEventListener("click", (event) => {
+document.querySelectorAll("dialog.help").forEach((dialog) => dialog.addEventListener("click", (event) => {
   const box = event.currentTarget.getBoundingClientRect();
   const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
   if (event.target === event.currentTarget && outside) event.currentTarget.close();
-});
+}));
 
-document.querySelectorAll("[data-key]").forEach((key) =>
-  key.addEventListener("click", () => sendKey(key.dataset.key)));
+document.querySelectorAll("[data-key]").forEach((key) => key.addEventListener("click", () => {
+  if (key.dataset.key !== "auto") return sendKey(key.dataset.key);
+  chosenPresetId = activePreset(snapshot?.status)?.preset.id ?? chosenPresetId;
+  renderGrow();
+  byId("grow").showModal();
+}));
 
+fetchPresets();
 fetchState();
 setInterval(fetchState, POLL_MS);
 </script>
