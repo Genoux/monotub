@@ -383,7 +383,7 @@ impl App {
             })
             .unwrap_or(false);
         if automation_enabled {
-            self.push_log("Grow mode: fan is automatic — turn automation OFF, then use x");
+            self.push_log("AUTO is on: fan is automatic — turn automation OFF, then use x");
             return;
         }
         self.push_log("Toggle fan");
@@ -403,7 +403,7 @@ impl App {
             })
             .unwrap_or(false);
         if automation_enabled {
-            self.push_log("Grow mode: mist is automatic — turn automation OFF, then use m");
+            self.push_log("AUTO is on: mist is automatic — turn automation OFF, then use m");
             return;
         }
         self.push_log("Toggle mist");

@@ -18,9 +18,9 @@ struct Snapshot {
 
 #[derive(Deserialize)]
 struct Grow {
-    mode: String,
+    auto: bool,
+    phase: String,
     preset_name: Option<String>,
-    stage: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -61,20 +61,15 @@ fn on_off(on: bool) -> &'static str {
 }
 
 fn describe_phase(grow: Option<&Grow>) -> String {
-    let Some(grow) = grow else {
-        return String::new();
-    };
-    if grow.mode == "manual" {
-        return "manual".into();
+    match grow {
+        None => String::new(),
+        Some(grow) if !grow.auto => "auto off".into(),
+        Some(grow) => format!(
+            "{} · {}",
+            grow.preset_name.as_deref().unwrap_or("no preset"),
+            grow.phase
+        ),
     }
-    [
-        grow.preset_name.clone(),
-        Some(grow.stage.clone().unwrap_or_else(|| grow.mode.clone())),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(" · ")
 }
 
 fn describe(snapshot: &Snapshot) -> StatusText {
