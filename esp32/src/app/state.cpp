@@ -26,22 +26,15 @@ const char* mistReasonName(MistReason reason) {
   }
 }
 
-const char* growModeName(GrowMode mode) {
-  switch (mode) {
-    case GrowMode::Colonize:
-      return "colonize";
-    case GrowMode::Fruit:
-      return "fruit";
-    case GrowMode::Manual:
-    default:
-      return "manual";
-  }
+
+const char* growPhaseName(GrowPhase phase) {
+  return phase == GrowPhase::Colonize ? "colonize" : "fruit";
 }
 
-bool parseGrowMode(const String& name, GrowMode& mode) {
-  for (GrowMode candidate : {GrowMode::Manual, GrowMode::Colonize, GrowMode::Fruit}) {
-    if (name.equalsIgnoreCase(growModeName(candidate))) {
-      mode = candidate;
+bool parseGrowPhase(const String& name, GrowPhase& phase) {
+  for (GrowPhase candidate : {GrowPhase::Colonize, GrowPhase::Fruit}) {
+    if (name.equalsIgnoreCase(growPhaseName(candidate))) {
+      phase = candidate;
       return true;
     }
   }

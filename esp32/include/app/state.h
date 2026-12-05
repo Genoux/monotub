@@ -10,14 +10,6 @@ enum class FanReason {
   Vent,
 };
 
-// Manual: the switches drive the relays. Colonize: both relays held off, RH only watched.
-// Fruit: the band model drives the mist, the fresh-air timer and high-RH vents drive the fan.
-enum class GrowMode {
-  Manual,
-  Colonize,
-  Fruit,
-};
-
 enum class MistReason {
   Manual,
   HumidityAutomation,
@@ -50,13 +42,21 @@ struct FanSettings {
   uint32_t faeOffSeconds = DEFAULT_FAE_OFF_SECONDS;
 };
 
+// What AUTO does. Colonize: fan off, mist only as a dry-out guard. Fruit: mist from the
+// band model, fan on the fresh-air timer plus vents when it is too wet.
+enum class GrowPhase {
+  Colonize,
+  Fruit,
+};
+
 struct GrowSettings {
-  GrowMode mode = GrowMode::Manual;
-  // Set by the server when a preset stage is applied; the firmware only stores and reports it.
+  GrowPhase phase = GrowPhase::Fruit;
+  // Set by the server when a preset is applied; the firmware only stores and reports it.
   String presetLabel;
 };
 
 struct HumiditySettings {
+  bool automationEnabled = DEFAULT_AUTOMATION_ENABLED;
   float rhDryBelow = DEFAULT_RH_DRY_BELOW;
   float rhBandLow = DEFAULT_RH_BAND_LOW;
   float rhBandHigh = DEFAULT_RH_BAND_HIGH;
@@ -120,5 +120,5 @@ extern MonotubState g;
 
 const char* fanReasonName(FanReason reason);
 const char* mistReasonName(MistReason reason);
-const char* growModeName(GrowMode mode);
-bool parseGrowMode(const String& name, GrowMode& mode);
+const char* growPhaseName(GrowPhase phase);
+bool parseGrowPhase(const String& name, GrowPhase& phase);

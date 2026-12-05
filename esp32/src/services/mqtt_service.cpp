@@ -67,12 +67,6 @@ bool parseBandEdges(const String& value, float edges[4]) {
   return bandEdgesOrdered(edges[0], edges[1], edges[2], edges[3]);
 }
 
-void publishModeChange(GrowMode mode) {
-  ActuatorChanges changes = controllerSetMode(mode);
-  mqttPublishActuatorChanges(changes);
-  mqttPublishStatus();
-}
-
 void persistAndPublish(bool savePrefs) {
   if (savePrefs) prefsSave();
   ActuatorChanges changes = controllerApplyOutputs();
@@ -108,14 +102,18 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
     mqttPublishActuatorChanges(changes);
     mqttPublishStatus();
   } else if (strcmp(topic, T_AUTOMATION_ENABLED_SET) == 0) {
-    publishModeChange(parseBool(msg) ? GrowMode::Fruit : GrowMode::Manual);
-  } else if (strcmp(topic, T_MODE_SET) == 0) {
-    GrowMode mode;
-    if (!parseGrowMode(msg, mode)) {
-      mqttPublishLog("REJECT mode=%s", msg.c_str());
+    ActuatorChanges changes = controllerSetAutomationEnabled(parseBool(msg));
+    mqttPublishActuatorChanges(changes);
+    mqttPublishStatus();
+  } else if (strcmp(topic, T_PHASE_SET) == 0) {
+    GrowPhase phase;
+    if (!parseGrowPhase(msg, phase)) {
+      mqttPublishLog("REJECT phase=%s", msg.c_str());
       return;
     }
-    publishModeChange(mode);
+    ActuatorChanges changes = controllerSetPhase(phase);
+    mqttPublishActuatorChanges(changes);
+    mqttPublishStatus();
   } else if (strcmp(topic, T_PRESET_SET) == 0) {
     if (msg.length() > PRESET_LABEL_MAX) {
       mqttPublishLog("REJECT preset label longer than %u", (unsigned)PRESET_LABEL_MAX);
@@ -346,7 +344,7 @@ bool mqttConnect() {
     client.subscribe(T_FAN_SET);
     client.subscribe(T_MIST_SET);
     client.subscribe(T_AUTOMATION_ENABLED_SET);
-    client.subscribe(T_MODE_SET);
+    client.subscribe(T_PHASE_SET);
     client.subscribe(T_PRESET_SET);
     client.subscribe(T_RH_BANDS_SET);
     client.subscribe(T_RH_DRY_BELOW_SET);
