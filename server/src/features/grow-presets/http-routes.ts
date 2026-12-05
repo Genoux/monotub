@@ -1,56 +1,66 @@
 import type { Express, Request, Response } from "express";
 import {
 	bandEdges,
+	colonizeNote,
 	findPreset,
 	freshAirNote,
-	isStage,
-	presetLabel,
+	isPhase,
+	type Phase,
+	type Preset,
+	phaseOf,
 	presets,
-	stageMode,
 } from "../../domain/monotub/presets";
 import { monotubTopics } from "../../domain/monotub/topics";
-import type { GrowMode } from "../../domain/monotub/types";
+import type { MonotubState } from "../../domain/monotub/types";
 
 type GrowPresetHttpDeps = {
+	getState: () => MonotubState;
 	publish: (topic: string, message: string) => void;
 };
 
-const GROW_MODES: GrowMode[] = ["manual", "colonize", "fruit"];
+// The box holds one set of band edges, so a phase switch sends that phase's numbers first.
+const publishPhaseSettings = (
+	publish: GrowPresetHttpDeps["publish"],
+	preset: Preset,
+	phase: Phase,
+): void => {
+	const settings = preset[phase];
+	publish(monotubTopics.humidityBandsSet, bandEdges(settings.rh).join(","));
+	if (settings.fae) {
+		publish(monotubTopics.faeOnSecondsSet, String(settings.fae.on_s));
+		publish(monotubTopics.faeOffSecondsSet, String(settings.fae.off_s));
+	}
+};
 
 export const registerGrowPresetHttpRoutes = (
 	app: Express,
-	{ publish }: GrowPresetHttpDeps,
+	{ getState, publish }: GrowPresetHttpDeps,
 ): void => {
 	app.get("/presets", (_req: Request, res: Response) => {
-		res.json({ presets, fresh_air_note: freshAirNote });
+		res.json({ presets, fresh_air_note: freshAirNote, colonize_note: colonizeNote });
 	});
 
-	// Settings go out before the mode so the box never runs a stage on the previous stage's numbers.
+	// Only the numbers AUTO runs on; turning AUTO on or off stays the owner's switch.
 	app.post("/preset", (req: Request, res: Response) => {
 		const preset = findPreset(String(req.body?.id ?? ""));
-		const stage = req.body?.stage;
-		if (!preset || !isStage(stage)) {
-			res.status(400).json({ error: "body needs a known id and stage (colonize|pin|grow)" });
+		if (!preset) {
+			res.status(400).json({ error: "body.id must be a known preset" });
 			return;
 		}
-		const settings = preset.stages[stage];
-		publish(monotubTopics.humidityBandsSet, bandEdges(settings.rh).join(","));
-		if (settings.fae) {
-			publish(monotubTopics.faeOnSecondsSet, String(settings.fae.on_s));
-			publish(monotubTopics.faeOffSecondsSet, String(settings.fae.off_s));
-		}
-		publish(monotubTopics.presetSet, presetLabel(preset, stage));
-		publish(monotubTopics.modeSet, stageMode(stage));
+		publishPhaseSettings(publish, preset, phaseOf(getState().status));
+		publish(monotubTopics.presetSet, preset.id);
 		res.json({ ok: true });
 	});
 
-	app.post("/mode", (req: Request, res: Response) => {
-		const mode = req.body?.mode;
-		if (!GROW_MODES.includes(mode)) {
-			res.status(400).json({ error: "body.mode must be manual, colonize or fruit" });
+	app.post("/phase", (req: Request, res: Response) => {
+		const phase = req.body?.phase;
+		if (!isPhase(phase)) {
+			res.status(400).json({ error: "body.phase must be colonize or fruit" });
 			return;
 		}
-		publish(monotubTopics.modeSet, mode);
+		const preset = findPreset(getState().status?.preset);
+		if (preset) publishPhaseSettings(publish, preset, phase);
+		publish(monotubTopics.phaseSet, phase);
 		res.json({ ok: true });
 	});
 };

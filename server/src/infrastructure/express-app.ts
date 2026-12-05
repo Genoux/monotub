@@ -25,7 +25,7 @@ export const createExpressApp = ({
     getState: () => state,
     publish,
   });
-  registerGrowPresetHttpRoutes(app, { publish });
+  registerGrowPresetHttpRoutes(app, { getState: () => state, publish });
 
   return app;
 };

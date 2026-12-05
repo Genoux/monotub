@@ -42,7 +42,21 @@ body {
   background: transparent; font-size: 12px; line-height: 1;
 }
 .help-open:hover, .help-close:hover { background: var(--ink-hover); }
-.grow-line { margin-left: auto; font-size: 13px; line-height: 20px; text-transform: uppercase; }
+/* Preset and phase set how AUTO behaves, so they sit apart from the live switches. */
+.bar .preset-open { margin-left: auto; white-space: nowrap; }
+@media (max-width: 480px) {
+  .bar:has(.phase) { flex-wrap: wrap; }
+  .bar:has(.phase) h1 { flex-basis: calc(100% - 48px); }
+  .bar .preset-open { order: 1; flex: 1 1 50%; margin-left: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bar .phase { order: 2; flex: none; }
+}
+.bar:has(.phase) { gap: 8px; }
+/* One key, two segments: the lit segment is the phase AUTO runs; a click flips it. */
+.key.phase { padding: 0; overflow: hidden; }
+.phase span { display: inline-flex; align-items: center; height: 100%; padding: 0 4.35px 0 5.65px; }
+.phase span + span { border-left: 1px solid var(--ink); }
+.phase[data-current="colonize"] [data-side="colonize"],
+.phase[data-current="fruit"] [data-side="fruit"] { background: var(--ink); color: var(--glass); }
 .app > .bar { align-items: flex-start; }
 /* Doto's "?" carries its right bearing; 1px left padding centres it in the box. */
 .help-open { padding-left: 1px; }
@@ -70,9 +84,30 @@ body {
 .help th, .help td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--ink-dim); }
 .help th, .help td:first-child { white-space: nowrap; }
 .help th { font-weight: 700; }
-.help .key-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-.help .key { font-family: "Doto", monospace; font-weight: 900; }
 .help a { color: inherit; word-break: break-all; }
+.help .key { font-family: "Doto", monospace; font-weight: 900; }
+
+/* Preset sheet: the list picks what to look at; only "Use for AUTO" changes the box. */
+.presets-sheet { width: min(760px, calc(100vw - 24px)); }
+.presets-body { display: grid; grid-template-columns: minmax(170px, 0.8fr) 1.6fr; gap: 18px; }
+.help .preset-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.preset-row {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px; padding: 10px;
+  line-height: 1;
+  border: 1px solid var(--ink-dim); border-radius: 3px; background: transparent; text-align: left; cursor: pointer;
+  font-family: "Doto", monospace; font-weight: 900; font-size: 15px;
+}
+.preset-row small { grid-column: 1 / -1; font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-weight: 500; font-size: 12px; }
+.preset-row:not(:disabled):not([aria-pressed="true"]):hover { background: var(--ink-hover); }
+.preset-row:disabled { opacity: 0.35; cursor: not-allowed; }
+.preset-row[aria-pressed="true"] { cursor: default; }
+.preset-row[aria-pressed="true"] { background: var(--ink); color: var(--glass); border-color: var(--ink); }
+.preset-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.preset-detail h3:first-child { margin-top: 0; }
+.preset-figures { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 18px; margin: 0 0 12px; }
+.preset-figures dt { font-size: 12px; }
+.preset-figures dd { margin: 0; font-family: "Doto", monospace; font-weight: 900; font-size: 18px; }
+@media (max-width: 600px) { .presets-body { grid-template-columns: 1fr; } }
 
 .display { display: flex; flex-direction: column; container-type: inline-size; }
 .ann-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
@@ -137,21 +172,24 @@ body {
 /* Touch and narrow screens get full-width 44px switches; the widget is exactly 560px wide and keeps its own. */
 @media (pointer: coarse), (max-width: 560px) {
   :root:not(.widget) .keys { width: 100%; gap: 8px; }
-  :root:not(.widget) .key { flex: 1; width: auto; height: 44px; font-size: 16px; justify-content: center; gap: 6px; }
+  :root:not(.widget) .key { height: 44px; font-size: 16px; }
+  :root:not(.widget) .keys .key { flex: 1; width: auto; height: 44px; font-size: 16px; justify-content: center; gap: 6px; }
 }
 
-/* Desktop widget (/?widget): the same screen cut down to fill a 560x220 window (no plate or graph labels). */
+/* Desktop widget (/?widget): the same screen fitted to a fixed 680x400 window (no plate). */
 .widget, .widget body { height: 100%; overflow: hidden; }
 .widget body { min-height: 0; }
-.widget .app { height: 100%; max-width: none; display: flex; flex-direction: column; gap: 0; padding: 12px 16px 10px; }
-.widget .plate, .widget .graph-scale { display: none; }
-.widget .bar { margin-bottom: 8px; }
+.widget .app { height: 100%; max-width: none; display: flex; flex-direction: column; gap: 0; padding: 14px 18px 12px; }
+.widget .plate { display: none; }
+.widget .bar { margin-bottom: 12px; }
 .widget .display { flex: 1; min-height: 0; }
-.widget .reading { margin: auto 0 6px; }
-.widget .reading svg.big { height: 80px; }
-.widget .temp svg { height: 34px; }
-.widget .graph { height: 30px; }
-.widget .notice { position: absolute; left: 16px; right: 16px; bottom: 6px; padding: 2px 6px; background: var(--glass-low); font-size: 12px; }
+.widget .reading { margin: auto 0 10px; }
+.widget .reading svg.big { height: 132px; }
+.widget .temp svg { height: 52px; }
+.widget .graph { height: 52px; }
+.widget .notice { position: absolute; left: 18px; right: 18px; bottom: 8px; padding: 2px 6px; background: var(--glass-low); font-size: 12px; }
+/* In the widget a sheet takes the whole window: a centred box would leave too little room to read. */
+.widget dialog.help { width: calc(100vw - 16px); height: calc(100vh - 16px); max-width: none; max-height: none; }
 </style>
 </head>
 <body>
@@ -159,7 +197,10 @@ body {
 <main class="app" aria-label="Monotub control panel">
   <header class="bar">
     <h1>MONOTUB</h1>
-    <span class="grow-line" id="grow-line"></span>
+    <button class="key preset-open" id="preset-open" aria-haspopup="dialog">NO PRESET</button>
+    <button class="key phase" id="phase" data-current="fruit" aria-label="Phase: fruit. Switch to colonize">
+      <span data-side="colonize">COLONIZE</span><span data-side="fruit">FRUIT</span>
+    </button>
     <button class="help-open" id="help-open" aria-label="How the automation works" aria-haspopup="dialog">?</button>
   </header>
 
@@ -167,7 +208,7 @@ body {
     <div class="ann-row">
       <div class="ann" id="bands"></div>
       <div class="keys" role="group" aria-label="Controls">
-        <button class="key" data-key="auto" aria-pressed="false" aria-haspopup="dialog">AUTO</button>
+        <button class="key" data-key="auto" aria-pressed="false">AUTO</button>
         <button class="key" data-key="fan" aria-pressed="false"><svg class="fan-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 6.6C8 3 8.9 1 10.6 1s2.7 2.2 0 4.9M9.4 8c3.6 0 5.6.9 5.6 2.6s-2.2 2.7-4.9 0M8 9.4c0 3.6-.9 5.6-2.6 5.6S2.7 12.8 5.4 10.1M6.6 8C3 8 1 7.1 1 5.4s2.2-2.7 4.9 0"/><circle cx="8" cy="8" r="1.5"/></svg>FAN</button>
         <button class="key" data-key="mist" aria-pressed="false">MIST</button>
       </div>
@@ -201,13 +242,13 @@ body {
   </div>
 </dialog>
 
-<dialog class="help" id="grow" aria-labelledby="grow-title">
+<dialog class="help presets-sheet" id="presets" aria-labelledby="presets-title">
   <div class="help-sheet" tabindex="-1" autofocus>
     <header class="bar">
-      <h2 id="grow-title">Grow</h2>
-      <button class="help-close" id="grow-close" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg></button>
+      <h2 id="presets-title">Presets</h2>
+      <button class="help-close" id="presets-close" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg></button>
     </header>
-    <div id="grow-body"></div>
+    <div id="presets-body"></div>
   </div>
 </dialog>
 
@@ -215,13 +256,14 @@ body {
 const POLL_MS = 2000;
 const GRAPH_BARS = 60;
 const BAND_LABELS = ["dry", "recovering", "healthy", "drying", "wet"];
-const STAGES = ["colonize", "pin", "grow"];
 const KEY_REQUESTS = {
+  auto: (pressed) => ["/automation-settings", { automation_enabled: !pressed }],
   fan: (pressed) => ["/fan", { enabled: !pressed }],
   mist: (pressed) => ["/mist", { enabled: !pressed }],
 };
 
 const KEY_EXPECTED_STATE = {
+  auto: (state, on) => ({ ...state, desired: { ...state.desired, automation_enabled: on } }),
   fan: (state, on) => ({ ...state, fan: on ? "ON" : "OFF" }),
   mist: (state, on) => ({ ...state, mist: on ? "ON" : "OFF" }),
 };
@@ -233,7 +275,6 @@ let keyError = null;
 let keyGeneration = 0;
 let history = [];
 let presetCatalog = null;
-let chosenPresetId = null;
 const byId = (id) => document.getElementById(id);
 // The desktop shell opens /?widget: the same screen without the plate and graph labels.
 document.documentElement.classList.toggle("widget", new URLSearchParams(location.search).has("widget"));
@@ -309,25 +350,14 @@ function formatAgo(iso) {
 
 const signalBarCount = (rssi) => !isNumber(rssi) ? 0 : rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : 1;
 
-const activeMode = (status) => status?.mode ?? (status?.automation_enabled ? "fruit" : "manual");
-
-function activePreset(status) {
-  const [id, stage] = (status?.preset ?? "").split("/");
-  const preset = presetCatalog?.presets.find((candidate) => candidate.id === id);
-  return preset && STAGES.includes(stage) ? { preset, stage } : null;
-}
-
-// The server words the phase (crop, stage) once for the panel and the tray.
-function growLine(grow) {
-  if (!grow) return "";
-  if (grow.mode === "manual") return "manual";
-  return [grow.preset_name, grow.stage ?? grow.mode].filter(Boolean).join(" · ");
-}
+const currentPhase = (status) => status?.phase === "colonize" ? "colonize" : "fruit";
+const otherPhase = (phase) => phase === "colonize" ? "fruit" : "colonize";
+const findPreset = (id) => presetCatalog?.presets.find((preset) => preset.id === id);
 
 function keyStates(state) {
   const status = state?.status;
   return {
-    auto: activeMode(status) !== "manual",
+    auto: state?.desired?.automation_enabled ?? status?.automation_enabled ?? false,
     fan: state?.fan === "ON",
     mist: state?.mist === "ON",
   };
@@ -362,7 +392,12 @@ function render() {
 
   drawDigits(byId("rh-digits"), isNumber(humidity) ? humidity.toFixed(1).padStart(4, "0") : "--.-");
   drawDigits(byId("temp-digits"), isNumber(temperature) ? temperature.toFixed(1) : "--.-");
-  byId("grow-line").textContent = growLine(snapshot?.grow);
+  byId("preset-open").textContent = (snapshot?.grow?.preset_name ?? "No preset").toUpperCase();
+  byId("preset-open").disabled = !presetCatalog;
+  const phase = currentPhase(status);
+  byId("phase").dataset.current = phase;
+  byId("phase").setAttribute("aria-label", `Phase: ${phase}. Switch to ${otherPhase(phase)}`);
+  byId("phase").disabled = !controlsLive;
   byId("bands").innerHTML = BAND_LABELS.map((label) => `<span class="${label === band ? "on" : ""}">${label}</span>`).join("");
   renderGraph(edges);
 
@@ -372,7 +407,7 @@ function render() {
     const locked = controlsLive && name !== "auto" && keys.auto;
     key.disabled = !controlsLive || locked;
     key.classList.toggle("locked", locked);
-    key.title = locked ? `Controlled by ${activeMode(status).toUpperCase()}` : name === "auto" ? "Choose the crop and stage" : "";
+    key.title = locked ? "Controlled by AUTO" : "";
   });
 
   const barCount = signalBarCount(status?.rssi);
@@ -383,7 +418,7 @@ function render() {
   byId("last-report").textContent = formatAgo(snapshot?.lastSeenAt);
   byId("notice").textContent = noticeText();
   if (byId("help").open) renderHelp();
-  if (byId("grow").open) renderGrow();
+  if (byId("presets").open) renderPresets();
 }
 
 async function fetchState() {
@@ -444,23 +479,32 @@ async function fetchPresets() {
     const response = await fetch("/presets", { cache: "no-store" });
     if (response.ok) presetCatalog = await response.json();
   } catch {
-    // The grow dialog says the list is missing; the rest of the panel works without it.
+    // The preset button stays disabled; the rest of the panel works without the list.
   }
   render();
 }
 
-async function chooseStage(stage) {
-  const body = stage === "manual" ? ["/mode", { mode: "manual" }] : ["/preset", { id: chosenPresetId, stage }];
+async function usePreset(id) {
   try {
-    await postJson(...body);
+    await postJson("/preset", { id });
     keyGeneration += 1;
     keyError = null;
-    const status = snapshot?.status ?? {};
-    const mode = stage === "manual" ? "manual" : stage === "colonize" ? "colonize" : "fruit";
-    const preset = stage === "manual" ? status.preset : `${chosenPresetId}/${stage}`;
-    snapshot = { ...snapshot, status: { ...status, mode, preset, automation_enabled: mode !== "manual" } };
+    const preset = findPreset(id);
+    snapshot = { ...snapshot, status: { ...snapshot?.status, preset: id }, grow: { ...snapshot?.grow, preset_name: preset.name } };
   } catch (error) {
-    keyError = `${stage.toUpperCase()} failed: ${error.message}`;
+    keyError = `Preset failed: ${error.message}`;
+  }
+  render();
+}
+
+async function setPhase(phase) {
+  try {
+    await postJson("/phase", { phase });
+    keyGeneration += 1;
+    keyError = null;
+    snapshot = { ...snapshot, status: { ...snapshot?.status, phase } };
+  } catch (error) {
+    keyError = `${phase.toUpperCase()} failed: ${error.message}`;
   }
   render();
 }
@@ -468,68 +512,44 @@ async function chooseStage(stage) {
 const range = ([low, high], unit) => `${low}–${high}${unit}`;
 const duration = (seconds) => seconds >= 60 ? `${Math.round(seconds / 60)}&nbsp;min` : `${seconds}&nbsp;s`;
 
-function stageRows(preset, currentStage) {
-  return STAGES.map((stage) => {
-    const settings = preset.stages[stage];
-    const fan = settings.fae ? `${duration(settings.fae.on_s)} every ${duration(settings.fae.on_s + settings.fae.off_s)}` : "off";
-    const mist = stage === "colonize" ? "off" : `below ${settings.rh[0]}%`;
-    return `<tr class="${stage === currentStage ? "current" : ""}"><td>${stage}</td><td>${range(settings.rh, "%")}</td><td>${range(settings.temp_c, "&nbsp;°C")}</td><td>${mist}</td><td>${fan}</td></tr>`;
-  }).join("");
+const temperatureRange = (settings) => settings.temp_c ? range(settings.temp_c, "&nbsp;°C") : "any";
+
+function presetDetail(preset) {
+  if (!preset) return `<p>Pick a preset: AUTO runs on its numbers.</p>`;
+  return `
+    <h3>${preset.name}</h3>
+    ${preset.species ? `<p><i>${preset.species}</i></p>` : ""}
+    <h3>Colonize</h3>
+    <dl class="preset-figures">
+      <dt>Mist below</dt><dt>Temperature</dt><dt>Fresh air</dt>
+      <dd>${preset.colonize.rh[0]}%</dd><dd>${temperatureRange(preset.colonize)}</dd><dd>none</dd>
+    </dl>
+    <h3>Fruit</h3>
+    <dl class="preset-figures">
+      <dt>Humidity</dt><dt>Temperature</dt><dt>Fresh air</dt>
+      <dd>${range(preset.fruit.rh, "%")}</dd><dd>${temperatureRange(preset.fruit)}</dd><dd>${duration(preset.fruit.fae.on_s)} / ${duration(preset.fruit.fae.on_s + preset.fruit.fae.off_s)}</dd>
+    </dl>
+    <ul>${preset.notes.map((note) => `<li>${note}</li>`).join("")}<li>${presetCatalog.colonize_note}</li><li>${presetCatalog.fresh_air_note}</li></ul>`;
 }
 
-function renderGrow() {
-  const status = snapshot?.status;
-  if (!presetCatalog) {
-    byId("grow-body").innerHTML = "<p>The crop list did not load; check the server.</p>";
-    return;
-  }
-  const active = activePreset(status);
-  const mode = activeMode(status);
-  const preset = presetCatalog.presets.find((candidate) => candidate.id === chosenPresetId);
-  const currentStage = mode === "manual" || !preset || active?.preset.id !== preset.id ? null : active.stage;
-  const live = Boolean(status) && snapshot.connected !== "offline";
-  const button = (key, value, label, pressed, enabled) =>
-    `<button class="key" data-${key}="${value}" aria-pressed="${pressed}" ${enabled ? "" : "disabled"}>${label.toUpperCase()}</button>`;
-  const stageButtons = [
-    ...STAGES.map((stage) => button("stage", stage, stage, stage === currentStage, live && Boolean(preset))),
-    button("stage", "manual", "manual", mode === "manual", live),
-  ].join("");
-  const crops = presetCatalog.presets
-    .map((candidate) => button("preset", candidate.id, candidate.name, candidate.id === preset?.id, true)).join("");
-  if (!preset) {
-    byId("grow-body").innerHTML = `
-    <h3>Crop</h3>
-    <div class="key-row">${crops}</div>
-    <p>Pick a crop to see its stages.</p>
-    <h3>Stage</h3>
-    <div class="key-row">${stageButtons}</div>`;
-    return;
-  }
-  byId("grow-body").innerHTML = `
-    <h3>Crop</h3>
-    <div class="key-row">${crops}</div>
-    <p><b>${preset.name}</b> (<i>${preset.species}</i>), from ${preset.evidence}.</p>
-    <h3>Stage</h3>
-    <div class="key-row">${stageButtons}</div>
-    <p>Colonize holds fan and mist off and only warns when the tub dries out. Pin and grow run the mist from humidity and the fan on a fresh-air timer. Manual hands FAN and MIST to you.</p>
-    <table>
-      <thead><tr><th>Stage</th><th>RH</th><th>Temp</th><th>Mist</th><th>Fresh air</th></tr></thead>
-      <tbody>${stageRows(preset, currentStage)}</tbody>
-    </table>
-    <h3>Notes</h3>
-    <ul>${preset.notes.map((note) => `<li>${note}</li>`).join("")}<li>${presetCatalog.fresh_air_note}</li></ul>
-    <h3>Sources</h3>
-    <ul>${preset.sources.map((url) => `<li><a href="${url}" target="_blank" rel="noopener">${url}</a></li>`).join("")}</ul>`;
+function renderPresets() {
+  const activeId = snapshot?.status?.preset;
+  const live = Boolean(snapshot?.status) && snapshot.connected !== "offline";
+  const rows = presetCatalog.presets.map((preset) => `
+    <li><button class="preset-row" data-use="${preset.id}" aria-pressed="${preset.id === activeId}" ${live ? "" : "disabled"}>
+      <span>${preset.name.toUpperCase()}</span>
+      <small>fruit ${range(preset.fruit.rh, "%")} RH</small>
+    </button></li>`).join("");
+  byId("presets-body").innerHTML = `
+    <div class="presets-body">
+      <ul class="preset-list">${rows}</ul>
+      <div class="preset-detail">${presetDetail(findPreset(activeId))}</div>
+    </div>`;
 }
 
-byId("grow-body").addEventListener("click", (event) => {
-  const target = event.target.closest("button");
-  if (target?.dataset.preset) {
-    chosenPresetId = target.dataset.preset;
-    renderGrow();
-  } else if (target?.dataset.stage) {
-    chooseStage(target.dataset.stage);
-  }
+byId("presets-body").addEventListener("click", (event) => {
+  const row = event.target.closest("[data-use]");
+  if (row && row.getAttribute("aria-pressed") !== "true") usePreset(row.dataset.use);
 });
 
 // Firmware defaults (docs/rules.md › The Band Table), shown until the device reports its own values.
@@ -554,9 +574,10 @@ function helpNow(status) {
   const band = bandFor(status, bandEdges(status));
   const settling = isNumber(status.band_hold_remaining_s) && status.band_hold_remaining_s > 0
     ? ` A band change is settling: ${status.band_hold_remaining_s} s left.` : "";
+  const preset = snapshot?.grow?.preset_name ? `, running <b>${snapshot.grow.preset_name}</b> (${currentPhase(status)})` : `, phase <b>${currentPhase(status)}</b>`;
   const mode = keys.auto
-    ? `The box is in <b>${activeMode(status)}</b> mode. ${band ? `Smoothed RH ${percent(humidity)}, engaged band <b class="now">${band}</b>.` : `Smoothed RH ${percent(humidity)}; the band shows once the firmware reports it.`}${settling}`
-    : "The box is in <b>manual</b> mode: FAN and MIST are yours and humidity changes nothing.";
+    ? `Automation is <b>on</b>${preset}. ${band ? `Smoothed RH ${percent(humidity)}, engaged band <b class="now">${band}</b>.` : `Smoothed RH ${percent(humidity)}; the band shows once the firmware reports it.`}${settling}`
+    : "Automation is <b>off</b>: FAN and MIST are manual and humidity changes nothing.";
   const simulation = status.simulation_enabled ? ` <b>Simulation is on</b>: the rules use ${percent(status.simulated_humidity_percent)}, not the sensor.` : "";
   return `<p>${mode} Mist is <b>${keys.mist ? "on" : "off"}</b>, fan is <b>${keys.fan ? "on" : "off"}</b>.${simulation}</p>`;
 }
@@ -583,20 +604,21 @@ function renderHelp() {
     <h3>Right now</h3>
     ${helpNow(status)}
     <h3>Bands</h3>
-    <p>In colonize and fruit modes, the firmware sorts the smoothed humidity into a band and each band always does the same thing.${rules.reported ? "" : " <b>Showing firmware defaults</b>: the device has not reported its own values (it needs the band-model firmware)."}</p>
+    <p>With AUTO on, the firmware sorts the smoothed humidity into a band and each band always does the same thing.${rules.reported ? "" : " <b>Showing firmware defaults</b>: the device has not reported its own values (it needs the band-model firmware)."}</p>
     <table>
       <thead><tr><th>Band</th><th>Humidity</th><th>Mist</th><th>Fan</th></tr></thead>
       <tbody>${helpBandRows(rules, currentBand)}</tbody>
     </table>
     <h3>Rules</h3>
     <ul>
-      <li><b>Colonize</b> keeps fan and mist off whatever the humidity; the bands only show, and dry raises a warning.</li>
-      <li><b>Mist</b> (fruit) turns on below ${percent(rules.rh_dry_below)} and off at or above ${percent(rules.rh_band_high)}. In between it keeps whatever it was doing, so it never flickers around one number.</li>
+      <li><b>Presets</b> set the numbers below for the current phase; choosing a preset or a phase never turns AUTO on or off.</li>
+      <li><b>Colonize</b>: the fan stays off and the mist only runs as a dry-out guard.</li>
+      <li><b>Mist</b> turns on below ${percent(rules.rh_dry_below)} and off at or above ${percent(rules.rh_band_high)}. In between it keeps whatever it was doing, so it never flickers around one number.</li>
       <li><b>Fresh air</b> (fruit): the fan runs ${status?.fae_on_seconds ?? "—"}&nbsp;s every ${isNumber(status?.fae_on_seconds) ? status.fae_on_seconds + status.fae_off_seconds : "—"}&nbsp;s whatever the humidity, for CO2.</li>
       <li><b>Too wet</b> (fruit): extra nudges, ${rules.vent_on_seconds}&nbsp;s on and at least ${rules.vent_off_seconds}&nbsp;s apart, at or above ${percent(rules.rh_band_high)}.</li>
       <li><b>Settling</b>: a new band must hold for ${rules.band_hold_seconds}&nbsp;s before its action starts, so a short spike changes nothing.</li>
-      <li><b>Sensor failure</b>: in fruit mode the firmware keeps mist <b>on</b> and fresh air on its timer until the sensor answers again; colonize stays off.</li>
-      <li><b>Manual</b> is service mode: FAN and MIST toggle the relays directly and the bands are ignored.</li>
+      <li><b>Sensor failure</b>: fruiting keeps mist <b>on</b> and fresh air on its timer until the sensor answers again; colonizing keeps everything off.</li>
+      <li><b>AUTO off</b> is service mode (and colonizing): FAN and MIST toggle the relays directly and the bands are ignored.</li>
       <li><b>Restarts and updates</b>: both relays stay off for 5&nbsp;s after the board boots and during a firmware update.</li>
     </ul>`;
 }
@@ -606,7 +628,11 @@ byId("help-open").addEventListener("click", () => {
   byId("help").showModal();
 });
 byId("help-close").addEventListener("click", () => byId("help").close());
-byId("grow-close").addEventListener("click", () => byId("grow").close());
+byId("presets-close").addEventListener("click", () => byId("presets").close());
+byId("preset-open").addEventListener("click", () => {
+  renderPresets();
+  byId("presets").showModal();
+});
 // A target check alone also fires on the dialog's scrollbar and on drags released outside.
 document.querySelectorAll("dialog.help").forEach((dialog) => dialog.addEventListener("click", (event) => {
   const box = event.currentTarget.getBoundingClientRect();
@@ -614,12 +640,9 @@ document.querySelectorAll("dialog.help").forEach((dialog) => dialog.addEventList
   if (event.target === event.currentTarget && outside) event.currentTarget.close();
 }));
 
-document.querySelectorAll("[data-key]").forEach((key) => key.addEventListener("click", () => {
-  if (key.dataset.key !== "auto") return sendKey(key.dataset.key);
-  chosenPresetId = activePreset(snapshot?.status)?.preset.id ?? null;
-  renderGrow();
-  byId("grow").showModal();
-}));
+document.querySelectorAll("[data-key]").forEach((key) =>
+  key.addEventListener("click", () => sendKey(key.dataset.key)));
+byId("phase").addEventListener("click", () => setPhase(otherPhase(currentPhase(snapshot?.status))));
 
 fetchPresets();
 fetchState();
