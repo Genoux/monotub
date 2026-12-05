@@ -4,6 +4,7 @@ import {
 	setDesiredManualFan,
 	setDesiredMist,
 } from "../../domain/monotub/state";
+import { computeAlerts, describeGrow } from "../../domain/monotub/presets";
 import { monotubTopics } from "../../domain/monotub/topics";
 import type { MonotubState } from "../../domain/monotub/types";
 
@@ -73,7 +74,8 @@ export const registerFanControlHttpRoutes = (
 	});
 
 	app.get("/state", (_req: Request, res: Response) => {
-		res.json(getState());
+		const state = getState();
+		res.json({ ...state, alerts: computeAlerts(state), grow: describeGrow(state.status) });
 	});
 
 	app.post("/sync", (_req: Request, res: Response) => {

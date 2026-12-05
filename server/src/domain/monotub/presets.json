@@ -1,0 +1,89 @@
+{
+  "fresh_air_note": "Fresh-air timers are starting points, not measurements: sources give air exchanges per hour or CO2 ppm, which this box cannot measure. Calibrate on the tub and record the result in AGENTS.md.",
+  "presets": [
+    {
+      "id": "lions-mane",
+      "name": "Lion's mane",
+      "species": "Hericium erinaceus",
+      "evidence": "studies",
+      "stages": {
+        "colonize": { "rh": [85, 100], "temp_c": [16, 26] },
+        "pin": { "rh": [93, 97], "temp_c": [15, 22], "fae": { "on_s": 15, "off_s": 585 } },
+        "grow": { "rh": [85, 90], "temp_c": [15, 24], "fae": { "on_s": 15, "off_s": 585 } }
+      },
+      "notes": [
+        "Colonize: 95-100% RH, CO2 5,000-40,000 ppm, 0-1 air exchanges/h, 21-24 °C (vendor sheets). The alert fires below 85% RH, a sign the tub is drying.",
+        "Pin at 95% RH, 18 °C, ~1,000 ppm CO2; grow at 85% RH (Journal of Mushroom, winter study).",
+        "Fruiting 85-90% RH at 16-22 °C (Horticulturae 2025); 90-95% at 18-24 °C (Thailand study).",
+        "Mycoboutique strain: colonizes in under a month indoors, fruits at 15-25 °C.",
+        "Too little fresh air gives long spines or coral shapes instead of a round head."
+      ],
+      "sources": [
+        "https://www.koreascience.or.kr/article/JAKO201621650895244.page",
+        "https://doi.org/10.3390/horticulturae11101220",
+        "https://www.researchgate.net/publication/379404579_Cultivation_and_Nutrient_Compositions_of_Medicinal_Mushroom_Hericium_erinaceus_in_Thailand",
+        "https://www.out-grow.com/pages/how-to-grow-lions-mane-warm-weather-hericium-erinaceus",
+        "https://mycoboutique.com/collections/grain-spawn/products/lions-mane-mushroom-grain-spawn"
+      ]
+    },
+    {
+      "id": "oyster",
+      "name": "Oyster",
+      "species": "Pleurotus ostreatus",
+      "evidence": "vendor guides",
+      "stages": {
+        "colonize": { "rh": [85, 100], "temp_c": [18, 27] },
+        "pin": { "rh": [90, 96], "temp_c": [10, 21], "fae": { "on_s": 15, "off_s": 585 } },
+        "grow": { "rh": [85, 93], "temp_c": [10, 21], "fae": { "on_s": 15, "off_s": 585 } }
+      },
+      "notes": [
+        "Fruiting 85-95% RH, CO2 under 800-1,000 ppm, 4-8 air exchanges/h; caps crack below 80% RH.",
+        "Long stems and small caps mean too little fresh air."
+      ],
+      "sources": [
+        "https://hyphaapp.com/grow/conditions-chart",
+        "http://www.jmpmushroom.com/2016/11/oyster-mushroom-pleurotus-ostreatus.html",
+        "https://www.out-grow.com/pages/how-to-grow-pearl-oyster-mushroom-pleurotus-ostreatus"
+      ]
+    },
+    {
+      "id": "shiitake",
+      "name": "Shiitake",
+      "species": "Lentinula edodes",
+      "evidence": "vendor guides",
+      "stages": {
+        "colonize": { "rh": [85, 100], "temp_c": [18, 27] },
+        "pin": { "rh": [85, 92], "temp_c": [10, 18], "fae": { "on_s": 15, "off_s": 585 } },
+        "grow": { "rh": [80, 90], "temp_c": [13, 21], "fae": { "on_s": 15, "off_s": 585 } }
+      },
+      "notes": [
+        "Fruiting 80-95% RH, most often 85-90%; no CO2 figures found.",
+        "Blocks colonize 30-45 days and brown before fruiting; pinning usually needs a 12-24 h cold shock, done by hand."
+      ],
+      "sources": [
+        "https://mushroomalmanac.com/mushrooms/shiitake/",
+        "https://growmushrooms.co/articles/how-to-grow-shiitake-mushrooms-at-home/"
+      ]
+    },
+    {
+      "id": "reishi",
+      "name": "Reishi (antler)",
+      "species": "Ganoderma lucidum",
+      "evidence": "vendor guides",
+      "stages": {
+        "colonize": { "rh": [85, 100], "temp_c": [21, 29] },
+        "pin": { "rh": [90, 95], "temp_c": [18, 27], "fae": { "on_s": 10, "off_s": 1790 } },
+        "grow": { "rh": [85, 95], "temp_c": [18, 27], "fae": { "on_s": 10, "off_s": 1790 } }
+      },
+      "notes": [
+        "High CO2 grows antlers, low CO2 grows caps (PMC12842923 compared 0.04% with 0.3%); vendor thresholds disagree tenfold.",
+        "Fresh air is kept low for antlers; raise the timer for caps."
+      ],
+      "sources": [
+        "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12842923/",
+        "https://www.out-grow.com/pages/reishi-ganoderma-lucidum",
+        "https://rhizofunga.com/blogs/mushroom-teks-recipes/how-to-grow-antler-reishi-mushrooms"
+      ]
+    }
+  ]
+}
