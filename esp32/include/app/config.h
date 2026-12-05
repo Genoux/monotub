@@ -73,7 +73,7 @@ constexpr uint32_t RELAY_BOOT_DELAY_MS = 5000;
 constexpr const char* OTA_HOSTNAME = "monotub";
 constexpr uint32_t MQTT_RETRY_MS = 5000;
 constexpr uint32_t WIFI_RETRY_MS = 10000;
-// Setup hotspot opened when the saved Wi-Fi is not reachable at boot (README › Moving the box).
+// Setup hotspot opened when the saved Wi-Fi is not reachable at boot (docs/setup.md › Moving the box).
 constexpr const char* WIFI_SETUP_AP_NAME = "monotub-setup";
 constexpr uint32_t WIFI_CONNECT_TIMEOUT_S = 15;
 // The saved network is not retried while the hotspot is open; after this it closes and retrying
