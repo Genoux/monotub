@@ -38,11 +38,14 @@ void prefsLoad() {
 
   g.fanSettings.faeOnSeconds = store.getUInt("fae_on", DEFAULT_FAE_ON_SECONDS);
   g.fanSettings.faeOffSeconds = store.getUInt("fae_off", DEFAULT_FAE_OFF_SECONDS);
-  // v7 replaced the "auto" switch with a mode; AUTO on meant today's Fruit behaviour.
-  const uint8_t legacyMode = store.getBool("auto", false) ? (uint8_t)GrowMode::Fruit
-                                                          : (uint8_t)GrowMode::Manual;
-  g.grow.mode = (GrowMode)store.getUChar("mode", legacyMode);
-  if (g.grow.mode > GrowMode::Fruit) g.grow.mode = GrowMode::Manual;
+  g.humiditySettings.automationEnabled =
+      store.getBool("auto", DEFAULT_AUTOMATION_ENABLED);
+  // v7 stored a mode (0 manual, 1 colonize, 2 fruit) instead of "auto".
+  const bool hasV7Mode = store.isKey("mode");
+  const uint8_t v7Mode = store.getUChar("mode", 0);
+  g.grow.phase = store.getUChar("phase", (uint8_t)GrowPhase::Fruit) == (uint8_t)GrowPhase::Colonize
+                     ? GrowPhase::Colonize
+                     : GrowPhase::Fruit;
   char presetLabel[PRESET_LABEL_MAX + 1] = {};
   store.getString("preset", presetLabel, sizeof(presetLabel));
   g.grow.presetLabel = presetLabel;
@@ -79,6 +82,21 @@ void prefsLoad() {
   g.mqtt.host = mqttHost;
   g.mqtt.port = store.getUShort("mqtt_port", MQTT_PORT);
   store.end();
+
+  if (hasV7Mode) {
+    g.humiditySettings.automationEnabled = v7Mode == 2;
+    // Colonize held both relays off; AUTO stays off for the owner to turn on, and the
+    // switches stay off rather than replaying old manual states.
+    if (v7Mode == 1) {
+      g.grow.phase = GrowPhase::Colonize;
+      g.actuators.manualFanOn = false;
+      g.actuators.manualMistOn = false;
+    }
+    store.begin("monotub", false);
+    store.remove("mode");
+    store.end();
+    prefsSave();
+  }
 
   if (settingsVersion < SETTINGS_VERSION) {
     if (settingsVersion < 3) migrateV2ToV3();
@@ -122,7 +140,8 @@ void prefsSave() {
   store.putUInt("vent_off", g.fanSettings.ventOffSeconds);
   store.putUInt("fae_on", g.fanSettings.faeOnSeconds);
   store.putUInt("fae_off", g.fanSettings.faeOffSeconds);
-  store.putUChar("mode", (uint8_t)g.grow.mode);
+  store.putBool("auto", g.humiditySettings.automationEnabled);
+  store.putUChar("phase", (uint8_t)g.grow.phase);
   store.putString("preset", g.grow.presetLabel);
   store.putFloat("dry_below", g.humiditySettings.rhDryBelow);
   store.putFloat("band_low", g.humiditySettings.rhBandLow);

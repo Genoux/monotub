@@ -60,63 +60,36 @@ void resetBandTracking() {
   g.runtime.bandEnteredAt = 0;
 }
 
-void evaluateFruit() {
+void evaluateAutomation() {
+  if (!g.humiditySettings.automationEnabled) {
+    stopFanCycles();
+    return;
+  }
+  const bool fruiting = g.grow.phase == GrowPhase::Fruit;
   // Fresh air is about CO2, not humidity, so it keeps its timer even without a sensor.
-  runFaeCycle(true);
+  // A colonizing tub gets none: fresh air during spawn run cues early pins.
+  runFaeCycle(fruiting);
   if (!sensorReadable()) {
-    g.actuators.automationMistOn = true;  // safe fallback: keep humidity up
+    // Fruiting bodies dry out fast, so mist is the safer guess; a colonizing tub is
+    // closed and wet, where a mister left running would flood it.
+    g.actuators.automationMistOn = fruiting;
     runVentCycle(false);
     resetBandTracking();
     return;
   }
   const HumidityBand band = updateEngagedBand(g.environment.smoothedHumidityPercent);
   driveMistForBand(band);
-  runVentCycle(fanModeForBand(band) == FanMode::Vent);
-}
-
-void evaluateAutomation() {
-  switch (g.grow.mode) {
-    case GrowMode::Manual:
-      stopFanCycles();
-      return;
-    case GrowMode::Colonize:
-      stopFanCycles();
-      g.actuators.automationMistOn = false;
-      // Bands still classify so a drying tub shows up as too_dry.
-      if (sensorReadable()) {
-        updateEngagedBand(g.environment.smoothedHumidityPercent);
-      } else {
-        resetBandTracking();
-      }
-      return;
-    case GrowMode::Fruit:
-      evaluateFruit();
-      return;
-  }
+  runVentCycle(fruiting && fanModeForBand(band) == FanMode::Vent);
 }
 
 bool resolveFanOn() {
-  switch (g.grow.mode) {
-    case GrowMode::Manual:
-      return g.actuators.manualFanOn;
-    case GrowMode::Colonize:
-      return false;
-    case GrowMode::Fruit:
-    default:
-      return g.runtime.ventCycle.on || g.runtime.faeCycle.on;
-  }
+  if (!g.humiditySettings.automationEnabled) return g.actuators.manualFanOn;
+  return g.runtime.ventCycle.on || g.runtime.faeCycle.on;
 }
 
 bool resolveMistOn() {
-  switch (g.grow.mode) {
-    case GrowMode::Manual:
-      return g.actuators.manualMistOn;
-    case GrowMode::Colonize:
-      return false;
-    case GrowMode::Fruit:
-    default:
-      return g.actuators.automationMistOn;
-  }
+  if (!g.humiditySettings.automationEnabled) return g.actuators.manualMistOn;
+  return g.actuators.automationMistOn;
 }
 
 FanReason automatedFanReason() {
@@ -126,7 +99,7 @@ FanReason automatedFanReason() {
 }
 
 void assignReasons() {
-  if (g.grow.mode == GrowMode::Manual) {
+  if (!g.humiditySettings.automationEnabled) {
     g.actuators.fanReason =
         g.actuators.manualFanOn ? FanReason::Manual : FanReason::Off;
     g.actuators.mistReason = MistReason::Manual;
@@ -135,7 +108,6 @@ void assignReasons() {
   g.actuators.mistReason = MistReason::HumidityAutomation;
   g.actuators.fanReason = automatedFanReason();
 }
-
 }  // namespace
 
 void controllerInit() {
@@ -162,21 +134,31 @@ ActuatorChanges controllerTick() {
   return controllerApplyOutputs();
 }
 
-ActuatorChanges controllerSetMode(GrowMode mode) {
-  if (mode == g.grow.mode) return controllerApplyOutputs();
+ActuatorChanges controllerSetAutomationEnabled(bool enabled) {
+  if (enabled == g.humiditySettings.automationEnabled) return controllerApplyOutputs();
 
-  if (mode == GrowMode::Manual) {
+  if (!enabled) {
     // Hand over without a jump: manual mode starts from whatever the relays
     // are doing now, not from a manual state saved before automation ran.
     g.actuators.manualFanOn = g.actuators.fanOn;
     g.actuators.manualMistOn = g.actuators.mistOn;
   }
 
-  g.grow.mode = mode;
+  g.humiditySettings.automationEnabled = enabled;
   stopFanCycles();
   resetBandTracking();
   prefsSave();
-  mqttPublishLog("MODE %s", growModeName(mode));
+  mqttPublishLog("AUTO %s", enabled ? "ON" : "OFF");
+  return controllerApplyOutputs();
+}
+
+ActuatorChanges controllerSetPhase(GrowPhase phase) {
+  if (phase == g.grow.phase) return controllerApplyOutputs();
+  g.grow.phase = phase;
+  stopFanCycles();
+  resetBandTracking();
+  prefsSave();
+  mqttPublishLog("PHASE %s", growPhaseName(phase));
   return controllerApplyOutputs();
 }
 

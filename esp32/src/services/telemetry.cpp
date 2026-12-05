@@ -30,9 +30,8 @@ void telemetryWriteStatus(JsonDocument& doc) {
     doc["smoothed_humidity_percent"] = g.environment.smoothedHumidityPercent;
   }
 
-  doc["mode"] = growModeName(g.grow.mode);
-  // Kept for clients that only know on/off: true whenever the box, not the switches, drives the relays.
-  doc["automation_enabled"] = g.grow.mode != GrowMode::Manual;
+  doc["automation_enabled"] = g.humiditySettings.automationEnabled;
+  doc["phase"] = growPhaseName(g.grow.phase);
   doc["preset"] = g.grow.presetLabel;
   doc["simulation_enabled"] = g.environment.simulationEnabled;
   doc["simulated_humidity_percent"] = g.environment.simulatedHumidityPercent;
