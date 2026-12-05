@@ -1,8 +1,7 @@
-# Managed by jb sync (R8): do not edit. Once the Release workflow has passed
+# Once the Release workflow has passed
 # for a tag, builds every Dockerfile in the repo and publishes it to ghcr.io.
 # workflow_run only fires for workflows on the default branch, so this starts
-# working once it is merged; jb check keeps the name below in step with
-# release.yml.
+# working once it is merged. The name it waits for must match release.yml's.
 name: Image
 
 on:
@@ -28,7 +27,7 @@ jobs:
       - name: Version matches the tag
         run: |
           expected="${TAG#v}"
-          found=$(.toolkit/version)
+          found=$(scripts/version)
           if [ "$found" != "$expected" ]; then
             echo "manifest says $found, tag says $expected" >&2
             exit 1
