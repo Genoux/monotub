@@ -485,18 +485,32 @@ function renderGrow() {
   }
   const active = activePreset(status);
   const mode = activeMode(status);
-  chosenPresetId ??= active?.preset.id ?? presetCatalog.presets[0].id;
   const preset = presetCatalog.presets.find((candidate) => candidate.id === chosenPresetId);
-  const currentStage = mode === "manual" || active?.preset.id !== preset.id ? null : active.stage;
+  const currentStage = mode === "manual" || !preset || active?.preset.id !== preset.id ? null : active.stage;
   const live = Boolean(status) && snapshot.connected !== "offline";
-  const button = (key, value, label, pressed) =>
-    `<button class="key" data-${key}="${value}" aria-pressed="${pressed}" ${live || key === "preset" ? "" : "disabled"}>${label.toUpperCase()}</button>`;
+  const button = (key, value, label, pressed, enabled) =>
+    `<button class="key" data-${key}="${value}" aria-pressed="${pressed}" ${enabled ? "" : "disabled"}>${label.toUpperCase()}</button>`;
+  const stageButtons = [
+    ...STAGES.map((stage) => button("stage", stage, stage, stage === currentStage, live && Boolean(preset))),
+    button("stage", "manual", "manual", mode === "manual", live),
+  ].join("");
+  const crops = presetCatalog.presets
+    .map((candidate) => button("preset", candidate.id, candidate.name, candidate.id === preset?.id, true)).join("");
+  if (!preset) {
+    byId("grow-body").innerHTML = `
+    <h3>Crop</h3>
+    <div class="key-row">${crops}</div>
+    <p>Pick a crop to see its stages.</p>
+    <h3>Stage</h3>
+    <div class="key-row">${stageButtons}</div>`;
+    return;
+  }
   byId("grow-body").innerHTML = `
     <h3>Crop</h3>
-    <div class="key-row">${presetCatalog.presets.map((candidate) => button("preset", candidate.id, candidate.name, candidate.id === preset.id)).join("")}</div>
+    <div class="key-row">${crops}</div>
     <p><b>${preset.name}</b> (<i>${preset.species}</i>), from ${preset.evidence}.</p>
     <h3>Stage</h3>
-    <div class="key-row">${[...STAGES.map((stage) => button("stage", stage, stage, stage === currentStage)), button("stage", "manual", "manual", mode === "manual")].join("")}</div>
+    <div class="key-row">${stageButtons}</div>
     <p>Colonize holds fan and mist off and only warns when the tub dries out. Pin and grow run the mist from humidity and the fan on a fresh-air timer. Manual hands FAN and MIST to you.</p>
     <table>
       <thead><tr><th>Stage</th><th>RH</th><th>Temp</th><th>Mist</th><th>Fresh air</th></tr></thead>
@@ -602,7 +616,7 @@ document.querySelectorAll("dialog.help").forEach((dialog) => dialog.addEventList
 
 document.querySelectorAll("[data-key]").forEach((key) => key.addEventListener("click", () => {
   if (key.dataset.key !== "auto") return sendKey(key.dataset.key);
-  chosenPresetId = activePreset(snapshot?.status)?.preset.id ?? chosenPresetId;
+  chosenPresetId = activePreset(snapshot?.status)?.preset.id ?? null;
   renderGrow();
   byId("grow").showModal();
 }));
