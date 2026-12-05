@@ -10,7 +10,11 @@ echo "==> desktop: fmt, clippy"
 (cd desktop && cargo fmt --check && cargo clippy --all-targets -- -D warnings)
 
 echo "==> esp32: host-side unit tests"
-(cd esp32 && test_binary="$(mktemp)" && g++ -std=c++17 -Wall -Wextra -Werror -Iinclude test/broker_address_test.cpp -o "$test_binary" && "$test_binary" && rm "$test_binary")
+(cd esp32 && for test_source in test/*.cpp; do
+  test_binary="$(mktemp)"
+  g++ -std=c++17 -Wall -Wextra -Werror -Iinclude "$test_source" -o "$test_binary" && "$test_binary"
+  rm "$test_binary"
+done)
 python3 esp32/scripts/ota_password.py
 
 echo "==> server: install, types"

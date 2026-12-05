@@ -36,8 +36,17 @@ void prefsLoad() {
   g.fanSettings.ventOffSeconds =
       store.getUInt("vent_off", DEFAULT_VENT_OFF_SECONDS);
 
-  g.humiditySettings.automationEnabled =
-      store.getBool("auto", DEFAULT_AUTOMATION_ENABLED);
+  g.fanSettings.faeOnSeconds = store.getUInt("fae_on", DEFAULT_FAE_ON_SECONDS);
+  g.fanSettings.faeOffSeconds = store.getUInt("fae_off", DEFAULT_FAE_OFF_SECONDS);
+  // v7 replaced the "auto" switch with a mode; AUTO on meant today's Fruit behaviour.
+  const uint8_t legacyMode = store.getBool("auto", false) ? (uint8_t)GrowMode::Fruit
+                                                          : (uint8_t)GrowMode::Manual;
+  g.grow.mode = (GrowMode)store.getUChar("mode", legacyMode);
+  if (g.grow.mode > GrowMode::Fruit) g.grow.mode = GrowMode::Manual;
+  char presetLabel[PRESET_LABEL_MAX + 1] = {};
+  store.getString("preset", presetLabel, sizeof(presetLabel));
+  g.grow.presetLabel = presetLabel;
+  g.grow.phaseStartedAt = store.getUInt("phase_at", 0);
   g.humiditySettings.rhDryBelow =
       store.getFloat("dry_below", DEFAULT_RH_DRY_BELOW);
   g.humiditySettings.rhBandLow = store.getFloat("band_low", DEFAULT_RH_BAND_LOW);
@@ -63,7 +72,6 @@ void prefsLoad() {
     g.actuators.manualMistOn = true;
   }
   g.actuators.automationMistOn = true;
-  g.actuators.dutyFanOn = false;
   g.actuators.fanOn = false;
   g.actuators.mistOn = false;
 
@@ -113,7 +121,11 @@ void prefsSave() {
   store.begin("monotub", false);
   store.putUInt("vent_on", g.fanSettings.ventOnSeconds);
   store.putUInt("vent_off", g.fanSettings.ventOffSeconds);
-  store.putBool("auto", g.humiditySettings.automationEnabled);
+  store.putUInt("fae_on", g.fanSettings.faeOnSeconds);
+  store.putUInt("fae_off", g.fanSettings.faeOffSeconds);
+  store.putUChar("mode", (uint8_t)g.grow.mode);
+  store.putString("preset", g.grow.presetLabel);
+  store.putUInt("phase_at", g.grow.phaseStartedAt);
   store.putFloat("dry_below", g.humiditySettings.rhDryBelow);
   store.putFloat("band_low", g.humiditySettings.rhBandLow);
   store.putFloat("band_high", g.humiditySettings.rhBandHigh);

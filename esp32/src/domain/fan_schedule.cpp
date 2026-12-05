@@ -1,52 +1,55 @@
 #include "domain/fan_schedule.h"
-#include "app/state.h"
 #include "services/mqtt_service.h"
 
 namespace {
-void stopCycle() {
-  g.actuators.dutyFanOn = false;
-  g.runtime.nextDutyToggleAt = 0;
-  g.runtime.dutyOnSeconds = 0;
-  g.runtime.dutyOffSeconds = 0;
+void setOn(DutyCycle& cycle, bool on) {
+  if (cycle.on && !on) cycle.lastOnEndedAt = millis();
+  cycle.on = on;
 }
 
-void startCycle(uint32_t onSeconds, uint32_t offSeconds, bool startOn) {
-  g.runtime.dutyOnSeconds = onSeconds;
-  g.runtime.dutyOffSeconds = offSeconds;
-  g.actuators.dutyFanOn = startOn;
-  const uint32_t phaseSecs = startOn ? onSeconds : offSeconds;
-  g.runtime.nextDutyToggleAt = millis() + phaseSecs * 1000UL;
-  mqttPublishLog("DUTY start %s for %us (on=%us off=%us)",
-                 startOn ? "ON" : "OFF", phaseSecs, onSeconds, offSeconds);
+void stopCycle(DutyCycle& cycle) {
+  setOn(cycle, false);
+  cycle.nextToggleAt = 0;
+  cycle.onSeconds = 0;
+  cycle.offSeconds = 0;
+}
+
+void startCycle(DutyCycle& cycle, uint32_t onSeconds, uint32_t offSeconds) {
+  cycle.onSeconds = onSeconds;
+  cycle.offSeconds = offSeconds;
+  // Leaving the vent band stops the cycle; without this rest, each return to it
+  // vented at once and the off period never applied (fan every ~50 s instead of 95 s).
+  const uint32_t restMs = ventRestRemainingMs(millis(), cycle.lastOnEndedAt, offSeconds);
+  const bool runNow = restMs == 0;
+  setOn(cycle, runNow);
+  const uint32_t phaseMs = runNow ? onSeconds * 1000UL : restMs;
+  cycle.nextToggleAt = millis() + phaseMs;
+  mqttPublishLog("%s start %s for %us (on=%us off=%us)", cycle.name,
+                 runNow ? "ON" : "OFF", (phaseMs + 999UL) / 1000UL, onSeconds,
+                 offSeconds);
 }
 }  // namespace
 
-void fanDutyUpdate(bool active, uint32_t onSeconds, uint32_t offSeconds,
-                   bool startOn) {
+void dutyCycleUpdate(DutyCycle& cycle, bool active, uint32_t onSeconds,
+                     uint32_t offSeconds) {
   if (!active || onSeconds == 0 || offSeconds == 0) {
-    if (g.runtime.dutyOnSeconds != 0 || g.actuators.dutyFanOn) stopCycle();
+    if (cycle.onSeconds != 0 || cycle.on) stopCycle(cycle);
     return;
   }
 
-  // Only restart when the cycle was fully stopped (dutyOnSeconds == 0).
-  // Parameter changes while running restart immediately.
-  const bool wasStopped = g.runtime.dutyOnSeconds == 0;
-  const bool paramsChanged = !wasStopped &&
-                             (g.runtime.dutyOnSeconds != onSeconds ||
-                              g.runtime.dutyOffSeconds != offSeconds);
-
-  if (wasStopped || paramsChanged) {
-    // Param changes always start ON for immediate action.
-    startCycle(onSeconds, offSeconds, paramsChanged ? true : startOn);
+  const bool stopped = cycle.onSeconds == 0;
+  const bool paramsChanged =
+      !stopped && (cycle.onSeconds != onSeconds || cycle.offSeconds != offSeconds);
+  if (stopped || paramsChanged) {
+    startCycle(cycle, onSeconds, offSeconds);
     return;
   }
 
-  if ((int32_t)(millis() - g.runtime.nextDutyToggleAt) < 0) return;
+  if ((int32_t)(millis() - cycle.nextToggleAt) < 0) return;
 
-  g.actuators.dutyFanOn = !g.actuators.dutyFanOn;
-  const uint32_t phaseSeconds = g.actuators.dutyFanOn ? onSeconds : offSeconds;
-  g.runtime.nextDutyToggleAt = millis() + phaseSeconds * 1000UL;
-  mqttPublishLog("DUTY %s for %us (on=%us off=%us)",
-                 g.actuators.dutyFanOn ? "ON" : "OFF", phaseSeconds, onSeconds,
-                 offSeconds);
+  setOn(cycle, !cycle.on);
+  const uint32_t phaseSeconds = cycle.on ? onSeconds : offSeconds;
+  cycle.nextToggleAt = millis() + phaseSeconds * 1000UL;
+  mqttPublishLog("%s %s for %us (on=%us off=%us)", cycle.name,
+                 cycle.on ? "ON" : "OFF", phaseSeconds, onSeconds, offSeconds);
 }

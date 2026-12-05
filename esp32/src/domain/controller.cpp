@@ -3,6 +3,8 @@
 #include "app/state.h"
 #include "domain/fan_schedule.h"
 #include "domain/humidity_control.h"
+#include "services/clock.h"
+#include "services/mqtt_service.h"
 #include "services/prefs_store.h"
 
 namespace {
@@ -25,19 +27,6 @@ HumidityBand updateEngagedBand(float rh) {
   return g.runtime.engagedBand;
 }
 
-void driveFanForBand(HumidityBand band) {
-  switch (fanModeForBand(band)) {
-    case FanMode::Vent:
-      // Start in ON phase — vent immediately when humidity is out of range.
-      fanDutyUpdate(true, g.fanSettings.ventOnSeconds,
-                    g.fanSettings.ventOffSeconds, true);
-      break;
-    case FanMode::Off:
-      fanDutyUpdate(false, 0, 0);
-      break;
-  }
-}
-
 void driveMistForBand(HumidityBand band) {
   switch (mistIntentForBand(band)) {
     case MistIntent::On:
@@ -51,54 +40,126 @@ void driveMistForBand(HumidityBand band) {
   }
 }
 
+void runVentCycle(bool active) {
+  dutyCycleUpdate(g.runtime.ventCycle, active, g.fanSettings.ventOnSeconds,
+                  g.fanSettings.ventOffSeconds);
+}
+
+void runFaeCycle(bool active) {
+  dutyCycleUpdate(g.runtime.faeCycle, active, g.fanSettings.faeOnSeconds,
+                  g.fanSettings.faeOffSeconds);
+}
+
+void stopFanCycles() {
+  runVentCycle(false);
+  runFaeCycle(false);
+}
+
 void resetBandTracking() {
   g.runtime.currentBand = HumidityBand::Unknown;
   g.runtime.engagedBand = HumidityBand::Unknown;
   g.runtime.bandEnteredAt = 0;
 }
 
-// Single linear pass: classify -> debounce -> mist + fan from the band table.
-void evaluateAutomation() {
-  if (!g.humiditySettings.automationEnabled) {
-    fanDutyUpdate(false, 0, 0);
-    return;
-  }
+void evaluateFruit() {
+  // Fresh air is about CO2, not humidity, so it keeps its timer even without a sensor.
+  runFaeCycle(true);
   if (!sensorReadable()) {
     g.actuators.automationMistOn = true;  // safe fallback: keep humidity up
-    fanDutyUpdate(false, 0, 0);
+    runVentCycle(false);
     resetBandTracking();
     return;
   }
   const HumidityBand band = updateEngagedBand(g.environment.smoothedHumidityPercent);
   driveMistForBand(band);
-  driveFanForBand(band);
+  runVentCycle(fanModeForBand(band) == FanMode::Vent);
+}
+
+void evaluateAutomation() {
+  switch (g.grow.mode) {
+    case GrowMode::Manual:
+      stopFanCycles();
+      return;
+    case GrowMode::Colonize:
+      stopFanCycles();
+      g.actuators.automationMistOn = false;
+      // Bands still classify so a drying tub shows up as too_dry.
+      if (sensorReadable()) {
+        updateEngagedBand(g.environment.smoothedHumidityPercent);
+      } else {
+        resetBandTracking();
+      }
+      return;
+    case GrowMode::Fruit:
+      evaluateFruit();
+      return;
+  }
 }
 
 bool resolveFanOn() {
-  if (!g.humiditySettings.automationEnabled) return g.actuators.manualFanOn;
-  return g.actuators.dutyFanOn;
+  switch (g.grow.mode) {
+    case GrowMode::Manual:
+      return g.actuators.manualFanOn;
+    case GrowMode::Colonize:
+      return false;
+    case GrowMode::Fruit:
+    default:
+      return g.runtime.ventCycle.on || g.runtime.faeCycle.on;
+  }
 }
 
 bool resolveMistOn() {
-  if (!g.humiditySettings.automationEnabled) return g.actuators.manualMistOn;
-  return g.actuators.automationMistOn;
+  switch (g.grow.mode) {
+    case GrowMode::Manual:
+      return g.actuators.manualMistOn;
+    case GrowMode::Colonize:
+      return false;
+    case GrowMode::Fruit:
+    default:
+      return g.actuators.automationMistOn;
+  }
+}
+
+FanReason automatedFanReason() {
+  if (g.runtime.ventCycle.on) return FanReason::Vent;
+  if (g.runtime.faeCycle.on) return FanReason::Fae;
+  return FanReason::Off;
 }
 
 void assignReasons() {
-  if (!g.humiditySettings.automationEnabled) {
+  if (g.grow.mode == GrowMode::Manual) {
     g.actuators.fanReason =
         g.actuators.manualFanOn ? FanReason::Manual : FanReason::Off;
     g.actuators.mistReason = MistReason::Manual;
     return;
   }
   g.actuators.mistReason = MistReason::HumidityAutomation;
-  g.actuators.fanReason = g.actuators.dutyFanOn ? FanReason::Vent : FanReason::Off;
+  g.actuators.fanReason = automatedFanReason();
+}
+
+void datePhaseOnceClockSyncs() {
+  if (g.runtime.phaseChangedAtMillis == 0) return;
+  uint32_t now;
+  if (!clockNow(now)) return;
+  g.grow.phaseStartedAt = now - (millis() - g.runtime.phaseChangedAtMillis) / 1000UL;
+  g.runtime.phaseChangedAtMillis = 0;
+  prefsSave();
+}
+
+void startPhaseClock() {
+  uint32_t now;
+  if (clockNow(now)) {
+    g.grow.phaseStartedAt = now;
+    g.runtime.phaseChangedAtMillis = 0;
+  } else {
+    g.grow.phaseStartedAt = 0;
+    g.runtime.phaseChangedAtMillis = millis();
+  }
 }
 }  // namespace
 
 void controllerInit() {
-  g.actuators.dutyFanOn = false;
-  g.runtime.nextDutyToggleAt = 0;
+  stopFanCycles();
   resetBandTracking();
 }
 
@@ -117,29 +178,27 @@ ActuatorChanges controllerTick() {
     return {};
   }
   g.runtime.lastControllerAt = millis();
+  datePhaseOnceClockSyncs();
   evaluateAutomation();
   return controllerApplyOutputs();
 }
 
-ActuatorChanges controllerSetAutomationEnabled(bool enabled) {
-  if (enabled == g.humiditySettings.automationEnabled) {
-    return controllerApplyOutputs();
-  }
+ActuatorChanges controllerSetMode(GrowMode mode) {
+  if (mode == g.grow.mode) return controllerApplyOutputs();
 
-  if (!enabled) {
+  if (mode == GrowMode::Manual) {
     // Hand over without a jump: manual mode starts from whatever the relays
     // are doing now, not from a manual state saved before automation ran.
     g.actuators.manualFanOn = g.actuators.fanOn;
     g.actuators.manualMistOn = g.actuators.mistOn;
   }
 
-  g.humiditySettings.automationEnabled = enabled;
-  if (enabled) {
-    resetBandTracking();
-  } else {
-    fanDutyUpdate(false, 0, 0);
-  }
+  g.grow.mode = mode;
+  startPhaseClock();
+  stopFanCycles();
+  resetBandTracking();
   prefsSave();
+  mqttPublishLog("MODE %s", growModeName(mode));
   return controllerApplyOutputs();
 }
 

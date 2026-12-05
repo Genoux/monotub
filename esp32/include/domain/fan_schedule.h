@@ -1,15 +1,15 @@
 #pragma once
 
+#include "app/state.h"
+#include "domain/duty_rest.h"
 #include <cstdint>
 
-// Generic fan duty-cycle engine. Drives g.actuators.dutyFanOn.
+// Generic fan duty-cycle engine, one instance per reason to run the fan.
 //
 // Call every tick with the desired cycle:
-//   active=false         -> fan off, cycle stopped.
-//   active=true, startOn -> fan starts immediately in the ON phase.
-//   active=true, !startOn -> fan waits the full OFF period before first ON.
-//
-// Changing (on,off) while already running keeps the cycle going uninterrupted.
-// The startOn flag only matters when starting from a stopped state.
-void fanDutyUpdate(bool active, uint32_t onSeconds, uint32_t offSeconds,
-                   bool startOn = true);
+//   active=false -> cycle stopped, cycle.on false.
+//   active=true  -> cycle runs, starting with an ON phase unless the cycle was on
+//                   less than offSeconds ago; then it waits out the rest of that off period.
+// Changing (on,off) while running restarts the cycle.
+void dutyCycleUpdate(DutyCycle& cycle, bool active, uint32_t onSeconds,
+                     uint32_t offSeconds);
