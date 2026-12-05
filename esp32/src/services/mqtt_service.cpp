@@ -52,6 +52,27 @@ bool bandEdgesOrdered(float dryBelow, float bandLow, float bandHigh,
   return dryBelow <= bandLow && bandLow <= bandHigh && bandHigh <= wetAbove;
 }
 
+// "a,b,c,d" -> four ordered band edges.
+bool parseBandEdges(const String& value, float edges[4]) {
+  int start = 0;
+  for (int index = 0; index < 4; index++) {
+    const int comma = value.indexOf(',', start);
+    const bool last = index == 3;
+    if (last != (comma < 0)) return false;
+    if (!parsePercent(value.substring(start, last ? value.length() : comma), edges[index])) {
+      return false;
+    }
+    start = comma + 1;
+  }
+  return bandEdgesOrdered(edges[0], edges[1], edges[2], edges[3]);
+}
+
+void publishModeChange(GrowMode mode) {
+  ActuatorChanges changes = controllerSetMode(mode);
+  mqttPublishActuatorChanges(changes);
+  mqttPublishStatus();
+}
+
 void persistAndPublish(bool savePrefs) {
   if (savePrefs) prefsSave();
   ActuatorChanges changes = controllerApplyOutputs();
@@ -87,9 +108,32 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
     mqttPublishActuatorChanges(changes);
     mqttPublishStatus();
   } else if (strcmp(topic, T_AUTOMATION_ENABLED_SET) == 0) {
-    ActuatorChanges changes = controllerSetAutomationEnabled(parseBool(msg));
-    mqttPublishActuatorChanges(changes);
-    mqttPublishStatus();
+    publishModeChange(parseBool(msg) ? GrowMode::Fruit : GrowMode::Manual);
+  } else if (strcmp(topic, T_MODE_SET) == 0) {
+    GrowMode mode;
+    if (!parseGrowMode(msg, mode)) {
+      mqttPublishLog("REJECT mode=%s", msg.c_str());
+      return;
+    }
+    publishModeChange(mode);
+  } else if (strcmp(topic, T_PRESET_SET) == 0) {
+    if (msg.length() > PRESET_LABEL_MAX) {
+      mqttPublishLog("REJECT preset label longer than %u", (unsigned)PRESET_LABEL_MAX);
+      return;
+    }
+    g.grow.presetLabel = msg;
+    persistAndPublish(true);
+  } else if (strcmp(topic, T_RH_BANDS_SET) == 0) {
+    float edges[4];
+    if (!parseBandEdges(msg, edges)) {
+      mqttPublishLog("REJECT bands=%s (need 4 ordered percents)", msg.c_str());
+      return;
+    }
+    g.humiditySettings.rhDryBelow = edges[0];
+    g.humiditySettings.rhBandLow = edges[1];
+    g.humiditySettings.rhBandHigh = edges[2];
+    g.humiditySettings.rhWetAbove = edges[3];
+    persistAndPublish(true);
   } else if (strcmp(topic, T_RH_DRY_BELOW_SET) == 0) {
     float value;
     if (!parsePercent(msg, value)) return;
@@ -148,6 +192,16 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
     uint32_t value;
     if (!parsePositiveUInt(msg, value)) return;
     g.fanSettings.ventOffSeconds = value;
+    persistAndPublish(true);
+  } else if (strcmp(topic, T_FAE_ON_SEC_SET) == 0) {
+    uint32_t value;
+    if (!parsePositiveUInt(msg, value)) return;
+    g.fanSettings.faeOnSeconds = value;
+    persistAndPublish(true);
+  } else if (strcmp(topic, T_FAE_OFF_SEC_SET) == 0) {
+    uint32_t value;
+    if (!parsePositiveUInt(msg, value)) return;
+    g.fanSettings.faeOffSeconds = value;
     persistAndPublish(true);
   } else if (strcmp(topic, T_SIM_ENABLED_SET) == 0) {
     g.environment.simulationEnabled = parseBool(msg);
@@ -292,6 +346,9 @@ bool mqttConnect() {
     client.subscribe(T_FAN_SET);
     client.subscribe(T_MIST_SET);
     client.subscribe(T_AUTOMATION_ENABLED_SET);
+    client.subscribe(T_MODE_SET);
+    client.subscribe(T_PRESET_SET);
+    client.subscribe(T_RH_BANDS_SET);
     client.subscribe(T_RH_DRY_BELOW_SET);
     client.subscribe(T_RH_BAND_LOW_SET);
     client.subscribe(T_RH_BAND_HIGH_SET);
@@ -299,6 +356,8 @@ bool mqttConnect() {
     client.subscribe(T_BAND_HOLD_SET);
     client.subscribe(T_VENT_ON_SEC_SET);
     client.subscribe(T_VENT_OFF_SEC_SET);
+    client.subscribe(T_FAE_ON_SEC_SET);
+    client.subscribe(T_FAE_OFF_SEC_SET);
     client.subscribe(T_SIM_ENABLED_SET);
     client.subscribe(T_SIM_HUMIDITY_SET);
     mqttPublishFanState();
