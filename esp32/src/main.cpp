@@ -4,6 +4,7 @@
 #include "drivers/relay.h"
 #include "drivers/sht31.h"
 #include "drivers/wifi_connect.h"
+#include "services/clock.h"
 #include "services/mqtt_service.h"
 #include "services/ota.h"
 #include "services/prefs_store.h"
@@ -104,6 +105,7 @@ void setup() {
   g.runtime.relayBootSuppressUntil = millis() + RELAY_BOOT_DELAY_MS;
 
   wifiInit();
+  clockInit();
   mqttInit();
 }
 

@@ -30,7 +30,11 @@ void telemetryWriteStatus(JsonDocument& doc) {
     doc["smoothed_humidity_percent"] = g.environment.smoothedHumidityPercent;
   }
 
-  doc["automation_enabled"] = g.humiditySettings.automationEnabled;
+  doc["mode"] = growModeName(g.grow.mode);
+  // Kept for clients that only know on/off: true whenever the box, not the switches, drives the relays.
+  doc["automation_enabled"] = g.grow.mode != GrowMode::Manual;
+  doc["preset"] = g.grow.presetLabel;
+  doc["phase_started_at"] = g.grow.phaseStartedAt;
   doc["simulation_enabled"] = g.environment.simulationEnabled;
   doc["simulated_humidity_percent"] = g.environment.simulatedHumidityPercent;
 
@@ -46,6 +50,10 @@ void telemetryWriteStatus(JsonDocument& doc) {
   // Fan cycle.
   doc["vent_on_seconds"] = g.fanSettings.ventOnSeconds;
   doc["vent_off_seconds"] = g.fanSettings.ventOffSeconds;
-  doc["duty_fan_on"] = g.actuators.dutyFanOn;
-  doc["next_duty_toggle_s"] = remainingSeconds(g.runtime.nextDutyToggleAt);
+  doc["duty_fan_on"] = g.runtime.ventCycle.on;
+  doc["next_duty_toggle_s"] = remainingSeconds(g.runtime.ventCycle.nextToggleAt);
+  doc["fae_on_seconds"] = g.fanSettings.faeOnSeconds;
+  doc["fae_off_seconds"] = g.fanSettings.faeOffSeconds;
+  doc["fae_fan_on"] = g.runtime.faeCycle.on;
+  doc["next_fae_toggle_s"] = remainingSeconds(g.runtime.faeCycle.nextToggleAt);
 }
