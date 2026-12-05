@@ -534,7 +534,7 @@ fn render_help_overlay(frame: &mut Frame, area: Rect) {
         Line::from(Span::styled("monotub controls", theme::accent_bright())),
         Line::from(""),
         Line::from(Span::styled("Automation (master)", theme::muted())),
-        help_line("a", "ON = grow mode (RH-driven mist + fan)"),
+        help_line("a", "ON = run the preset (RH-driven mist + fan)"),
         help_line("", "OFF = manual fan x and mist m only"),
         Line::from(""),
         Line::from(Span::styled(
