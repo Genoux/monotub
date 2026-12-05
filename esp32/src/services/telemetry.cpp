@@ -34,7 +34,6 @@ void telemetryWriteStatus(JsonDocument& doc) {
   // Kept for clients that only know on/off: true whenever the box, not the switches, drives the relays.
   doc["automation_enabled"] = g.grow.mode != GrowMode::Manual;
   doc["preset"] = g.grow.presetLabel;
-  doc["phase_started_at"] = g.grow.phaseStartedAt;
   doc["simulation_enabled"] = g.environment.simulationEnabled;
   doc["simulated_humidity_percent"] = g.environment.simulatedHumidityPercent;
 

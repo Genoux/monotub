@@ -317,11 +317,11 @@ function activePreset(status) {
   return preset && STAGES.includes(stage) ? { preset, stage } : null;
 }
 
-// The server words the phase (crop, stage, day) once for the panel and the tray.
+// The server words the phase (crop, stage) once for the panel and the tray.
 function growLine(grow) {
   if (!grow) return "";
   if (grow.mode === "manual") return "manual";
-  return [grow.preset_name, grow.stage ?? grow.mode, grow.day ? `day ${grow.day}` : null].filter(Boolean).join(" · ");
+  return [grow.preset_name, grow.stage ?? grow.mode].filter(Boolean).join(" · ");
 }
 
 function keyStates(state) {

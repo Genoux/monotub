@@ -30,7 +30,6 @@ export type FanStatus = {
   automation_enabled?: boolean;
   mode?: GrowMode;
   preset?: string;
-  phase_started_at?: number;
   simulation_enabled?: boolean;
   simulated_humidity_percent?: number;
   // Band model.

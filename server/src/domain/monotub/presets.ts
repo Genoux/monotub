@@ -66,10 +66,7 @@ export const describeGrow = (status: MonotubState['status']) => {
   if (!status) return null;
   const mode = modeOf(status);
   const active = activeStage(status);
-  const startedAt = status.phase_started_at;
-  const day =
-    mode !== 'manual' && startedAt ? Math.floor((Date.now() / 1000 - startedAt) / 86400) + 1 : null;
-  return { mode, preset_name: active?.preset.name ?? null, stage: active?.stage ?? null, day };
+  return { mode, preset_name: active?.preset.name ?? null, stage: active?.stage ?? null };
 };
 
 export const computeAlerts = (state: MonotubState): string[] => {

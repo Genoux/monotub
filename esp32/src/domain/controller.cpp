@@ -3,7 +3,6 @@
 #include "app/state.h"
 #include "domain/fan_schedule.h"
 #include "domain/humidity_control.h"
-#include "services/clock.h"
 #include "services/mqtt_service.h"
 #include "services/prefs_store.h"
 
@@ -137,25 +136,6 @@ void assignReasons() {
   g.actuators.fanReason = automatedFanReason();
 }
 
-void datePhaseOnceClockSyncs() {
-  if (g.runtime.phaseChangedAtMillis == 0) return;
-  uint32_t now;
-  if (!clockNow(now)) return;
-  g.grow.phaseStartedAt = now - (millis() - g.runtime.phaseChangedAtMillis) / 1000UL;
-  g.runtime.phaseChangedAtMillis = 0;
-  prefsSave();
-}
-
-void startPhaseClock() {
-  uint32_t now;
-  if (clockNow(now)) {
-    g.grow.phaseStartedAt = now;
-    g.runtime.phaseChangedAtMillis = 0;
-  } else {
-    g.grow.phaseStartedAt = 0;
-    g.runtime.phaseChangedAtMillis = millis();
-  }
-}
 }  // namespace
 
 void controllerInit() {
@@ -178,7 +158,6 @@ ActuatorChanges controllerTick() {
     return {};
   }
   g.runtime.lastControllerAt = millis();
-  datePhaseOnceClockSyncs();
   evaluateAutomation();
   return controllerApplyOutputs();
 }
@@ -194,7 +173,6 @@ ActuatorChanges controllerSetMode(GrowMode mode) {
   }
 
   g.grow.mode = mode;
-  startPhaseClock();
   stopFanCycles();
   resetBandTracking();
   prefsSave();
