@@ -52,7 +52,7 @@ cd server && bun run dev
 ```
 
 Deployment runs the published image: tagging a release makes CI push
-`ghcr.io/genoux/monotub-server` (RULES.md R8). Paste `compose.yaml` into Portainer or a ZimaOS
+`ghcr.io/genoux/monotub-server` (the Services standard). Paste `compose.yaml` into Portainer or a ZimaOS
 custom app; set `MONOTUB_VERSION` to pin a version and `HTTP_PORT` to move the panel. The first
 published package must be made public once in the GitHub package settings.
 
