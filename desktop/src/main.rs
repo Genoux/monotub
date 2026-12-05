@@ -1,4 +1,6 @@
-use tauri::menu::{CheckMenuItem, Menu, MenuItem};
+mod tray_status;
+
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
@@ -46,6 +48,10 @@ fn main() {
         // Writes ~/.config/autostart/monotub.desktop, which the session's XDG autostart runs at login.
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .setup(|app| {
+            let readings = MenuItem::with_id(app, "readings", "Loading…", false, None::<&str>)?;
+            let phase = MenuItem::with_id(app, "phase", "", false, None::<&str>)?;
+            let activity = MenuItem::with_id(app, "activity", "", false, None::<&str>)?;
+            let separator = PredefinedMenuItem::separator(app)?;
             let toggle = MenuItem::with_id(app, "toggle", "Show / hide", true, None::<&str>)?;
             let start_at_login = CheckMenuItem::with_id(
                 app,
@@ -56,8 +62,18 @@ fn main() {
                 None::<&str>,
             )?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&toggle, &start_at_login, &quit])?;
-            TrayIconBuilder::new()
+            let menu = Menu::with_items(
+                app,
+                &[
+                    &readings,
+                    &activity,
+                    &separator,
+                    &toggle,
+                    &start_at_login,
+                    &quit,
+                ],
+            )?;
+            let tray = TrayIconBuilder::new()
                 .icon(tauri::include_image!("icons/tray.png"))
                 .tooltip("Monotub")
                 .menu(&menu)
@@ -79,6 +95,14 @@ fn main() {
                     }
                 })
                 .build(app)?;
+            tray_status::spawn_polling(
+                tray_status::StatusRows {
+                    readings,
+                    phase,
+                    activity,
+                },
+                tray,
+            );
             Ok(())
         })
         .on_window_event(|window, event| {
