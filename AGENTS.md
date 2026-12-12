@@ -13,7 +13,7 @@ Read `PRODUCT.md` first.
 - `server/` — Bun + Express. MQTT bridge and HTTP API, runs on the homeserver behind Tailscale.
 - `server/public/` — the web panel: one static HTML file, no build step, served by the same Express app.
 - `tui/` — Rust + ratatui terminal client of the same HTTP API.
-- The panel uses a reflective LCD design with segmented readings and switches on the glass. The web icon source is `server/public/icon.svg`. Render the square iPhone icon with `rsvg-convert -w 180 -h 180 server/public/icon.svg -o server/public/apple-touch-icon.png`. iOS rounds it.
+- The panel uses a reflective LCD design with segmented readings and switches on the glass. The web icon source is `server/public/icon.svg`. Render the square iPhone icon with `rsvg-convert -w 180 -h 180 server/public/icon.svg -o server/public/apple-touch-icon.png`. Its viewBox follows the old Linux tile's 896 px bounds so the gradient reaches the edges and iOS rounds the corners once. On 2026-12-12 the fan looked narrow at 180 px. ImageMagick at a 35% grayscale threshold measured 94×94 px before and 112×112 px with the desktop scale. Keep both axes equal.
 
 ## Layout
 
