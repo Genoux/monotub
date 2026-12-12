@@ -87,7 +87,7 @@ pub fn normalize_server_url(input: &str) -> String {
         .split_once("://")
         .map(|(_, rest)| rest.split('/').next().unwrap_or(rest))
         .unwrap_or(url.as_str());
-    if !host_part.contains(':') {
+    if url.starts_with("http://") && !host_part.contains(':') {
         url = format!("{url}:8001");
     }
     url
