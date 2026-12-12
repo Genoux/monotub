@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@900&display=swap">
 <style>
 :root {
+  --ui: system-ui, sans-serif;
   --glass: #a9b49b; --glass-low: #97a389;
   --ink: #1c2316; --ink-dim: rgba(28, 35, 22, 0.28); --ink-ghost: rgba(28, 35, 22, 0.11);
   --ink-hover: rgba(28, 35, 22, 0.1); --ink-pressed-hover: #2e3826; --lit-shadow: rgba(28, 35, 22, 0.16);
@@ -30,50 +31,42 @@ body {
 }
 
 .app {
-  position: relative; max-width: 940px; margin: 0 auto; display: grid; gap: 20px;
-  padding: calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
-    calc(20px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  width: min(100%, 1160px); min-height: min(100svh, 980px); margin: auto;
+  --gutter: clamp(16px, 5vw, 60px);
+  padding: calc(12px + env(safe-area-inset-top)) calc(var(--gutter) + env(safe-area-inset-right))
+    calc(20px + env(safe-area-inset-bottom)) calc(var(--gutter) + env(safe-area-inset-left));
+  display: flex; flex-direction: column; gap: clamp(16px, 3svh, 36px);
 }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bar h1, .bar h2 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 0.12em; }
-/* Both are bare marks on a 20px target; the hover fill shows the hit area. */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bar h1, .bar h2 { margin: 0; font-size: clamp(18px, 3vw, 24px); font-weight: 900; letter-spacing: 0.08em; }
+.app > .bar { border-bottom: 1px solid var(--ink-dim); padding-bottom: 8px; }
+.report, .graph-scale, .plate, .notice {
+  font: 500 clamp(12px, 1.45vw, 14px)/1.4 ui-monospace, "DejaVu Sans Mono", monospace;
+}
+.report { margin-left: auto; text-align: right; }
+.report b { white-space: nowrap; }
 .help-open, .help-close {
-  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
-  background: transparent; font-size: 12px; line-height: 1;
+  flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; background: transparent; font-size: 18px; line-height: 1;
 }
+.help-open span { display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid; border-radius: 50%; }
 .help-open:hover, .help-close:hover { background: var(--ink-hover); }
-/* Preset and phase set how AUTO behaves, so they sit apart from the live switches. */
-.bar .preset-open { margin-left: auto; white-space: nowrap; }
-@media (max-width: 480px) {
-  .bar:has(.phase) { flex-wrap: wrap; }
-  .bar:has(.phase) h1 { flex-basis: calc(100% - 48px); }
-  .bar .preset-open { order: 1; flex: 1 1 50%; margin-left: 0; overflow: hidden; text-overflow: ellipsis; }
-  .bar .phase { order: 2; flex: none; }
-}
-.bar:has(.phase) { gap: 8px; }
-/* One key, two segments: the lit segment is the phase AUTO runs; a click flips it. */
-.key.phase { padding: 0; overflow: hidden; }
-.phase span { display: inline-flex; align-items: center; height: 100%; padding: 0 4.35px 0 5.65px; }
-.phase span + span { border-left: 1px solid var(--ink); }
-.phase[data-current="colonize"] [data-side="colonize"],
-.phase[data-current="fruit"] [data-side="fruit"] { background: var(--ink); color: var(--glass); }
-.app > .bar { align-items: flex-start; }
-/* Doto's "?" carries its right bearing; 1px left padding centres it in the box. */
-.help-open { padding-left: 1px; }
-.help-close svg { width: 10px; height: 10px; }
-.help-open:focus-visible, .help-close:focus-visible, .key:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.help-close svg { width: 16px; height: 16px; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 .help {
-  width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 0;
-  background: var(--glass); color: var(--ink); border: 1px solid var(--ink); border-radius: 4px;
+  width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto; overscroll-behavior: contain; padding: 0;
+  background: var(--glass); color: var(--ink); border: 1px solid var(--ink); border-radius: 16px;
   font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-weight: 500; font-size: 13px; line-height: 1.5;
 }
-.help-sheet { padding: 16px 20px 18px; outline: none; }
+.help-sheet { padding: 0 24px 24px; outline: none; }
+.help .bar { position: sticky; top: 0; z-index: 1; padding: 10px 0; margin: 0 -10px 16px 0; border-bottom: 1px solid var(--ink-dim); background: var(--glass); }
 .help::backdrop { background: rgba(0, 0, 0, 0.5); }
 .help { scrollbar-width: thin; scrollbar-color: var(--ink-dim) transparent; }
 ::selection { background: var(--ink); color: var(--glass); }
 .help h2, .help h3 { font-family: "Doto", monospace; font-weight: 900; }
-.help h3 { margin: 16px 0 6px; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; }
+.help h3 { margin: 22px 0 8px; font-size: 18px; }
 .help p, .help ul { margin: 0 0 6px; }
 .help ul { padding-left: 18px; }
 .help b { font-weight: 800; }
@@ -85,111 +78,159 @@ body {
 .help th, .help td:first-child { white-space: nowrap; }
 .help th { font-weight: 700; }
 .help a { color: inherit; word-break: break-all; }
-.help .key { font-family: "Doto", monospace; font-weight: 900; }
 
-/* Preset sheet: the list picks what to look at; only "Use for AUTO" changes the box. */
-.presets-sheet { width: min(760px, calc(100vw - 24px)); }
-.presets-body { display: grid; grid-template-columns: minmax(170px, 0.8fr) 1.6fr; gap: 18px; }
-.help .preset-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.presets-sheet { width: min(800px, calc(100vw - 24px)); font: 15px/1.5 var(--ui); scroll-padding-block: 80px 96px; }
+.presets-sheet .help-sheet { padding-bottom: 0; }
+.presets-sheet .bar { margin-right: 0; }
+.presets-body { display: grid; grid-template-columns: 2fr 3fr; gap: 28px; }
+.help .preset-list { display: grid; align-content: start; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .preset-row {
-  width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px; padding: 10px;
-  line-height: 1;
-  border: 1px solid var(--ink-dim); border-radius: 3px; background: transparent; text-align: left; cursor: pointer;
-  font-family: "Doto", monospace; font-weight: 900; font-size: 15px;
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 14px 16px; text-align: left; cursor: pointer; font-weight: 600;
+  border: 1px solid transparent; border-radius: 9px; background: var(--ink-ghost);
 }
-.preset-row small { grid-column: 1 / -1; font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-weight: 500; font-size: 12px; }
-.preset-row:not(:disabled):not([aria-pressed="true"]):hover { background: var(--ink-hover); }
-.preset-row:disabled { opacity: 0.35; cursor: not-allowed; }
-.preset-row[aria-pressed="true"] { cursor: default; }
-.preset-row[aria-pressed="true"] { background: var(--ink); color: var(--glass); border-color: var(--ink); }
-.preset-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.preset-detail h3:first-child { margin-top: 0; }
-.preset-figures { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 18px; margin: 0 0 12px; }
-.preset-figures dt { font-size: 12px; }
-.preset-figures dd { margin: 0; font-family: "Doto", monospace; font-weight: 900; font-size: 18px; }
-@media (max-width: 600px) { .presets-body { grid-template-columns: 1fr; } }
-
-.display { display: flex; flex-direction: column; container-type: inline-size; }
-.ann-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
-.ann { display: flex; flex-wrap: wrap; gap: 0 10px; }
-.ann span { font-size: 14px; line-height: 24px; text-transform: uppercase; color: var(--ink-dim); }
-.ann span.on { color: var(--ink); }
-.ann span.on, .unit, .temp { text-shadow: 1px 1.5px 0 var(--lit-shadow); }
-
-.keys { display: flex; gap: 6px; margin-left: auto; }
-.key {
-  display: inline-flex; align-items: center; justify-content: center; height: 24px; cursor: pointer;
-  /* Doto leaves ~1.3px of empty space after the last letter at 14px; the uneven padding re-centres the ink (measured at 8x). */
-  padding: 0 4.35px 0 5.65px; border: 1px solid var(--ink); border-radius: 3px; background: transparent;
-  font-size: 14px; line-height: 1; transition: background 0.12s, transform 0.06s;
+.preset-row[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--glass); }
+.preset-row[aria-pressed="false"]:hover { border-color: var(--ink-dim); }
+.preset-row small { font-weight: 500; font-size: 12px; }
+.preset-detail { min-width: 0; padding-bottom: 12px; }
+.preset-detail h3:first-child { margin: 0; font-size: 22px; }
+.preset-detail summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-weight: 600; }
+.preset-detail li + li { margin-top: 8px; }
+.preset-figures {
+  display: grid; grid-auto-flow: column; grid-template: repeat(3, auto) / auto 1fr;
+  gap: 6px 16px; margin: 0 0 12px; padding-bottom: 16px; border-bottom: 1px solid var(--ink-dim);
 }
-.key:not(:disabled):hover { background: var(--ink-hover); }
-.key:active { transform: scale(0.97); }
-.fan-icon { width: 0.75em; height: 0.75em; flex: none; }
-/* The fan has less empty space on its left than a letter, so this switch needs less of the shift. */
-.key:has(.fan-icon) { gap: 6px; padding: 0 4.6px 0 5.4px; }
-/* T leaves its lower right empty, so MIST's ink mass sits 1px left of its edges (AUTO: 0.3px); 0.75px more shift matches AUTO's optical centre (measured at 8x). */
-.key[data-key="mist"] { padding: 0 3.6px 0 6.4px; }
-/* Stepped like an LCD repaint: three 30° frames, since a 90° step looks still on a four-blade fan. */
-.key[aria-pressed="true"] .fan-icon { animation: fan-turn 0.6s steps(3) infinite; }
-@keyframes fan-turn { to { rotate: 90deg; } }
-@media (prefers-reduced-motion: reduce) { .key[aria-pressed="true"] .fan-icon { animation: none; } }
-.key[aria-pressed="true"] { background: var(--ink); color: var(--glass); }
-.key[aria-pressed="true"]:not(:disabled):hover { background: var(--ink-pressed-hover); }
-.key:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
-/* Locked keys keep full contrast so FAN and MIST still show what AUTO is doing; the title says why they ignore clicks. */
-.key.locked { opacity: 1; }
+.preset-figures dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.preset-action { position: sticky; bottom: 0; padding: 14px 0 18px; background: var(--glass); border-top: 1px solid var(--ink-dim); }
+.preset-action p:empty { display: none; }
+.preset-action .key { width: 100%; background: var(--ink); color: var(--glass); }
+.preset-action .key:disabled { background: var(--ink-ghost); color: var(--ink); opacity: 1; }
+@media (max-width: 680px) {
+  .presets-body { grid-template-columns: 1fr; gap: 20px; }
+  .preset-action { position: static; }
+  .preset-detail h3 { margin: 14px 0 6px; }
+  .help .preset-list { gap: 6px; }
+  .preset-row { padding: 11px 16px; }
+}
 
-.reading { display: flex; align-items: flex-end; gap: 8px; margin: 20px 0 12px; }
-.reading svg.big { height: clamp(64px, 20cqi, 150px); width: auto; }
-.temp { margin-left: auto; display: flex; align-items: flex-end; gap: 4px; }
-.temp svg { height: clamp(30px, 8cqi, 60px); width: auto; }
-.unit, .temp { font-size: 18px; padding-bottom: 4px; }
+.display {
+  flex: 1; display: grid; grid-template-columns: 3fr 2fr; align-items: end;
+  gap: clamp(16px, 3svh, 36px); container-type: inline-size;
+}
+.reading { display: grid; gap: 12px; min-width: 0; }
+.reading h2 { margin: 0; font-size: clamp(18px, 2.4vw, 24px); }
+.value { display: flex; align-items: end; gap: 8px; font-size: clamp(22px, 4cqi, 42px); line-height: 1.2; }
+.value svg { min-width: 0; width: auto; height: min(20cqi, 25svh); }
+.temp { justify-self: end; }
+.temp .value svg { height: min(12cqi, 15svh); }
 .seg { fill: var(--ink-ghost); }
 .seg.on { fill: var(--ink); filter: drop-shadow(1.5px 2px 0 var(--lit-shadow)); }
 
-.graph { position: relative; height: 56px; display: flex; align-items: flex-end; gap: 2px; }
+.trend { grid-column: 1 / -1; }
+.ann { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 14px; }
+.ann span {
+  flex: 1 auto; text-align: center; font: 550 clamp(11px, 3.4cqi, 15px)/1.5 var(--ui);
+  text-transform: capitalize; padding-bottom: 6px; border-bottom: 4px solid var(--ink-ghost);
+}
+.ann span.on { font-weight: 750; border-color: var(--ink); }
+.graph { position: relative; height: clamp(72px, 16svh, 180px); display: flex; align-items: flex-end; gap: clamp(1px, 0.3cqi, 4px); }
 .graph i { flex: 1; height: 100%; position: relative; background: repeating-linear-gradient(to top, var(--ink-ghost) 0 4px, transparent 4px 6px); }
 .graph i::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--level, 0%);
   background: repeating-linear-gradient(to top, var(--ink) 0 4px, transparent 4px 6px);
 }
-.graph .edge { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ink); opacity: 0.35; }
-.graph-scale { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; }
+.graph .edge { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ink); opacity: 0.5; }
+.graph-scale { display: flex; justify-content: space-between; margin-top: 6px; }
 
-.notice { margin: 0; font-size: 13px; }
+.controls {
+  display: grid; grid-template-columns: 1fr 1.1fr 1.6fr;
+  gap: clamp(16px, 2vw, 28px); align-items: stretch;
+}
+.keys, .phase { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.key {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; padding: 12px 16px; cursor: pointer;
+  border: 1px solid var(--ink-dim); border-radius: 11px; background: transparent;
+  font: 650 clamp(16px, 1.4vw, 18px)/1.25 var(--ui);
+}
+.preset-open { padding-inline: 20px; gap: 14px; text-align: left; background: rgb(255 255 255 / 0.09); }
+.preset-open span { flex: 1; }
+.key svg { width: 20px; height: 20px; flex: none; }
+.preset-open .chevron { width: 16px; }
+.phase { grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 5px; border-radius: 12px; background: var(--ink-ghost); }
+.phase .key { border: 0; padding: 10px 14px; min-height: 44px; border-radius: 8px; }
+.keys .key { font-size: clamp(14px, 1.25vw, 16px); letter-spacing: 0.04em; border-color: rgb(28 35 22 / 0.55); }
+.key:active:not(:disabled) { transform: scale(0.98); }
+/* A 90° step looks still on a four-blade fan. */
+.key[aria-pressed="true"] .fan-icon { animation: fan-turn 0.6s steps(3) infinite; }
+@keyframes fan-turn { to { rotate: 90deg; } }
+@media (prefers-reduced-motion: reduce) { .key[aria-pressed="true"] .fan-icon { animation: none; } }
+.key[aria-pressed="true"] { background: var(--ink); color: var(--glass); }
+@media (hover: hover) {
+  .key:not(:disabled):hover { background: var(--ink-hover); }
+  .key[aria-pressed="true"]:not(:disabled):hover, .preset-action .key:not(:disabled):hover { background: var(--ink-pressed-hover); }
+}
+.key:disabled { opacity: 0.5; cursor: not-allowed; }
+.key.locked { opacity: 1; border-color: var(--ink-dim); }
+.key.locked[aria-pressed="false"] { background: rgb(28 35 22 / 0.045); }
+
+.notice { margin: 0; padding: 8px 12px; background: var(--ink); color: var(--glass); }
 .notice:empty { display: none; }
-
-.plate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding-top: 14px; border-top: 1px solid var(--ink-dim); font-size: 13px; color: rgba(28, 35, 22, 0.6); }
-.plate b { display: block; margin-top: 6px; color: var(--ink); font-size: 15px; font-weight: 900; }
+.plate { display: flex; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--ink-dim); }
+.plate b { display: inline-block; margin-left: 12px; }
 .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; margin-right: 6px; vertical-align: -1px; }
 .bars i { width: 3px; background: var(--ink); }
 .bars i.off { opacity: 0.25; }
 
-@media (max-width: 560px) {
-  .plate { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 1040px) {
+  .controls { grid-template-columns: 1fr 1fr; }
+  .keys { grid-column: 1 / -1; margin: 0; }
+  .plate b { display: block; margin: 4px 0 0; }
 }
-/* Touch and narrow screens get full-width 44px switches; the widget is exactly 560px wide and keeps its own. */
-@media (pointer: coarse), (max-width: 560px) {
-  :root:not(.widget) .keys { width: 100%; gap: 8px; }
-  :root:not(.widget) .key { height: 44px; font-size: 16px; }
-  :root:not(.widget) .keys .key { flex: 1; width: auto; height: 44px; font-size: 16px; justify-content: center; gap: 6px; }
+@media (max-width: 600px) {
+  .app { gap: clamp(18px, 2.8svh, 28px); }
+  .display { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .value { justify-content: space-between; font-size: 8cqi; }
+  .value svg { height: min(36cqi, 19svh); }
+  .temp { display: flex; align-items: center; justify-content: space-between; justify-self: stretch; }
+  .temp .value { font-size: 5cqi; }
+  .temp .value svg { height: 14cqi; }
+  .graph { height: clamp(60px, 12svh, 120px); }
+  .controls { grid-template-columns: 1fr; gap: 14px; }
+  .keys { gap: 10px; margin-top: 4px; }
+  .keys .key { padding-inline: 8px; gap: 7px; }
+  .preset-open { padding-inline: 18px; }
+  .plate { flex-wrap: wrap; gap: 12px 6px; }
+  .help-sheet { padding: 0 16px 16px; }
+  .help th, .help td { padding: 5px 3px; }
+  .help table { font-size: clamp(10px, 3vw, 12px); }
 }
-
-/* Desktop widget (/?widget): the same screen fitted to a fixed 680x400 window (no plate). */
-.widget, .widget body { height: 100%; overflow: hidden; }
-.widget body { min-height: 0; }
-.widget .app { height: 100%; max-width: none; display: flex; flex-direction: column; gap: 0; padding: 14px 18px 12px; }
-.widget .plate { display: none; }
-.widget .bar { margin-bottom: 12px; }
-.widget .display { flex: 1; min-height: 0; }
-.widget .reading { margin: auto 0 10px; }
-.widget .reading svg.big { height: 132px; }
-.widget .temp svg { height: 52px; }
-.widget .graph { height: 52px; }
-.widget .notice { position: absolute; left: 18px; right: 18px; bottom: 8px; padding: 2px 6px; background: var(--glass-low); font-size: 12px; }
-/* In the widget a sheet takes the whole window: a centred box would leave too little room to read. */
-.widget dialog.help { width: calc(100vw - 16px); height: calc(100vh - 16px); max-width: none; max-height: none; }
+@media (max-width: 360px) {
+  .report b { display: block; }
+  .keys { gap: 8px; }
+  .keys .key { gap: 5px; padding-inline: 6px; }
+  .keys svg { width: 17px; }
+}
+@media (min-width: 680px) and (max-height: 500px) {
+  .app { gap: 10px; --gutter: 16px; padding-block: 4px max(8px, env(safe-area-inset-bottom)); }
+  .app > .bar { padding: 0; }
+  .display { gap: 10px; }
+  .reading { gap: 4px; }
+  .reading h2 { font-size: 16px; }
+  .value svg { height: 20svh; }
+  .graph { height: 14svh; }
+  .ann { margin-bottom: 4px; }
+  .ann span { font-size: 14px; }
+  .graph-scale { margin-top: 2px; }
+  .controls { grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+  .keys { grid-column: auto; gap: 8px; }
+  .controls .key { padding: 8px; min-height: 44px; font-size: 14px; gap: 6px; }
+  .preset-open svg:first-child { display: none; }
+  .controls .preset-open { padding-inline: 14px; }
+  .phase { padding: 3px; }
+  .plate { padding-top: 6px; }
+  .plate b { display: inline-block; margin: 0 0 0 8px; }
+}
 </style>
 </head>
 <body>
@@ -197,38 +238,54 @@ body {
 <main class="app" aria-label="Monotub control panel">
   <header class="bar">
     <h1>MONOTUB</h1>
-    <button class="key preset-open" id="preset-open" aria-haspopup="dialog">NO PRESET</button>
-    <button class="key phase" id="phase" data-current="fruit" aria-label="Phase: fruit. Switch to colonize">
-      <span data-side="colonize">COLONIZE</span><span data-side="fruit">FRUIT</span>
-    </button>
-    <button class="help-open" id="help-open" aria-label="How the automation works" aria-haspopup="dialog">?</button>
+    <div class="report">Last report <b id="last-report">—</b></div>
+    <button class="help-open" id="help-open" aria-label="How the automation works" aria-haspopup="dialog"><span>?</span></button>
   </header>
+  <p class="notice" id="notice" role="status"></p>
 
-  <section class="display" aria-live="polite">
-    <div class="ann-row">
-      <div class="ann" id="bands"></div>
-      <div class="keys" role="group" aria-label="Controls">
-        <button class="key" data-key="auto" aria-pressed="false">AUTO</button>
-        <button class="key" data-key="fan" aria-pressed="false"><svg class="fan-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 6.6C8 3 8.9 1 10.6 1s2.7 2.2 0 4.9M9.4 8c3.6 0 5.6.9 5.6 2.6s-2.2 2.7-4.9 0M8 9.4c0 3.6-.9 5.6-2.6 5.6S2.7 12.8 5.4 10.1M6.6 8C3 8 1 7.1 1 5.4s2.2-2.7 4.9 0"/><circle cx="8" cy="8" r="1.5"/></svg>FAN</button>
-        <button class="key" data-key="mist" aria-pressed="false">MIST</button>
-      </div>
-    </div>
+  <section class="display" aria-label="Latest readings">
     <div class="reading">
-      <svg class="big" id="rh-digits" role="img"></svg>
-      <span class="unit">%RH</span>
-      <div class="temp"><svg id="temp-digits" role="img"></svg><span>°C</span></div>
+      <h2>Humidity</h2>
+      <div class="value"><svg id="rh-digits" role="img"></svg><span>%RH</span></div>
     </div>
-    <div class="graph" id="graph"></div>
-    <div class="graph-scale"><span>2 min ago</span><span>now</span></div>
+    <div class="reading temp">
+      <h2>Temperature</h2>
+      <div class="value"><svg id="temp-digits" role="img"></svg><span>°C</span></div>
+    </div>
+    <div class="trend">
+      <div class="ann" id="bands" aria-label="Humidity bands" role="group"></div>
+      <div class="graph" id="graph" aria-hidden="true"></div>
+      <div class="graph-scale"><span>2 min ago</span><span>Humidity</span><span>now</span></div>
+    </div>
   </section>
 
-  <p class="notice" id="notice" role="status"></p>
+  <section class="controls" aria-label="Controls">
+    <button class="key preset-open" id="preset-open" aria-haspopup="dialog" aria-labelledby="preset-label preset-name" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12a10 10 0 0 1 20 0q0 2-2 2H4q-2 0-2-2Z M9.5 14l-1 5q-.4 2 2 2h3q2.4 0 2-2l-1-5"/>
+      </svg>
+      <span id="preset-label" hidden>Preset</span><span id="preset-name">No preset</span>
+      <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+    </button>
+    <div class="phase" role="group" aria-label="Phase">
+      <button class="key" data-phase="colonize" aria-pressed="false" disabled>Colonize</button>
+      <button class="key" data-phase="fruit" aria-pressed="false" disabled>Fruit</button>
+    </div>
+    <div class="keys" role="group" aria-label="Switches">
+      <button class="key" data-key="auto" aria-pressed="false" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v9M6.5 5a9 9 0 1 0 11 0"/></svg>AUTO
+      </button>
+      <button class="key" data-key="fan" aria-pressed="false" disabled><svg class="fan-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 6.6C8 3 8.9 1 10.6 1s2.7 2.2 0 4.9M9.4 8c3.6 0 5.6.9 5.6 2.6s-2.2 2.7-4.9 0M8 9.4c0 3.6-.9 5.6-2.6 5.6S2.7 12.8 5.4 10.1M6.6 8C3 8 1 7.1 1 5.4s2.2-2.7 4.9 0"/><circle cx="8" cy="8" r="1.5"/></svg>FAN</button>
+      <button class="key" data-key="mist" aria-pressed="false" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM9 14q0 2 2 3"/></svg>MIST
+      </button>
+    </div>
+  </section>
 
   <footer class="plate">
     <div>Signal<b><span class="bars" id="signal-bars"><i style="height:30%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:100%"></i></span><span id="rssi">—</span></b></div>
     <div>Address<b id="address">—</b></div>
     <div>Running for<b id="uptime">—</b></div>
-    <div>Last report<b id="last-report">—</b></div>
   </footer>
 </main>
 
@@ -248,7 +305,14 @@ body {
       <h2 id="presets-title">Presets</h2>
       <button class="help-close" id="presets-close" aria-label="Close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg></button>
     </header>
-    <div id="presets-body"></div>
+    <div class="presets-body">
+      <ul class="preset-list" id="preset-list"></ul>
+      <div class="preset-detail" id="preset-detail"></div>
+    </div>
+    <div class="preset-action" id="preset-action" hidden>
+      <p role="alert" id="preset-error"></p>
+      <button class="key" id="preset-apply" disabled>Use preset</button>
+    </div>
   </div>
 </dialog>
 
@@ -275,10 +339,9 @@ let keyError = null;
 let keyGeneration = 0;
 let history = [];
 let presetCatalog = null;
+let previewId = null;
+let applyingPreset = false;
 const byId = (id) => document.getElementById(id);
-// The desktop shell opens /?widget: the same screen without the plate and graph labels.
-document.documentElement.classList.toggle("widget", new URLSearchParams(location.search).has("widget"));
-
 const horizontal = (y, x1, x2) => `${x1},${y} ${x1 + 5},${y - 5} ${x2 - 5},${y - 5} ${x2},${y} ${x2 - 5},${y + 5} ${x1 + 5},${y + 5}`;
 const vertical = (x, y1, y2) => `${x},${y1} ${x + 5},${y1 + 5} ${x + 5},${y2 - 5} ${x},${y2} ${x - 5},${y2 - 5} ${x - 5},${y1 + 5}`;
 const SEGMENT_SHAPES = {
@@ -351,7 +414,6 @@ function formatAgo(iso) {
 const signalBarCount = (rssi) => !isNumber(rssi) ? 0 : rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : 1;
 
 const currentPhase = (status) => status?.phase === "colonize" ? "colonize" : "fruit";
-const otherPhase = (phase) => phase === "colonize" ? "fruit" : "colonize";
 const findPreset = (id) => presetCatalog?.presets.find((preset) => preset.id === id);
 
 function keyStates(state) {
@@ -392,13 +454,14 @@ function render() {
 
   drawDigits(byId("rh-digits"), isNumber(humidity) ? humidity.toFixed(1).padStart(4, "0") : "--.-");
   drawDigits(byId("temp-digits"), isNumber(temperature) ? temperature.toFixed(1) : "--.-");
-  byId("preset-open").textContent = (snapshot?.grow?.preset_name ?? "No preset").toUpperCase();
+  byId("preset-name").textContent = snapshot?.grow?.preset_name ?? "No preset";
   byId("preset-open").disabled = !presetCatalog;
-  const phase = currentPhase(status);
-  byId("phase").dataset.current = phase;
-  byId("phase").setAttribute("aria-label", `Phase: ${phase}. Switch to ${otherPhase(phase)}`);
-  byId("phase").disabled = !controlsLive;
-  byId("bands").innerHTML = BAND_LABELS.map((label) => `<span class="${label === band ? "on" : ""}">${label}</span>`).join("");
+  document.querySelectorAll("[data-phase]").forEach((button) => {
+    button.setAttribute("aria-pressed", Boolean(status) && button.dataset.phase === currentPhase(status));
+    button.disabled = !controlsLive;
+  });
+  byId("bands").innerHTML = BAND_LABELS.map((label) =>
+    `<span${label === band ? ' class="on" aria-current="true"' : ""}>${label}</span>`).join("");
   renderGraph(edges);
 
   document.querySelectorAll("[data-key]").forEach((key) => {
@@ -485,14 +548,20 @@ async function fetchPresets() {
 }
 
 async function usePreset(id) {
+  applyingPreset = true;
+  byId("preset-error").textContent = "";
+  renderPresets();
   try {
     await postJson("/preset", { id });
     keyGeneration += 1;
     keyError = null;
     const preset = findPreset(id);
     snapshot = { ...snapshot, status: { ...snapshot?.status, preset: id }, grow: { ...snapshot?.grow, preset_name: preset.name } };
+    byId("presets").close();
   } catch (error) {
-    keyError = `Preset failed: ${error.message}`;
+    byId("preset-error").textContent = `Preset failed: ${error.message}`;
+  } finally {
+    applyingPreset = false;
   }
   render();
 }
@@ -515,7 +584,7 @@ const duration = (seconds) => seconds >= 60 ? `${Math.round(seconds / 60)}&nbsp;
 const temperatureRange = (settings) => settings.temp_c ? range(settings.temp_c, "&nbsp;°C") : "any";
 
 function presetDetail(preset) {
-  if (!preset) return `<p>Pick a preset: AUTO runs on its numbers.</p>`;
+  if (!preset) return "<p>Choose a preset to preview its settings.</p>";
   return `
     <h3>${preset.name}</h3>
     ${preset.species ? `<p><i>${preset.species}</i></p>` : ""}
@@ -529,27 +598,36 @@ function presetDetail(preset) {
       <dt>Humidity</dt><dt>Temperature</dt><dt>Fresh air</dt>
       <dd>${range(preset.fruit.rh, "%")}</dd><dd>${temperatureRange(preset.fruit)}</dd><dd>${duration(preset.fruit.fae.on_s)} / ${duration(preset.fruit.fae.on_s + preset.fruit.fae.off_s)}</dd>
     </dl>
-    <ul>${preset.notes.map((note) => `<li>${note}</li>`).join("")}<li>${presetCatalog.colonize_note}</li><li>${presetCatalog.fresh_air_note}</li></ul>`;
+    <details><summary>Preset notes</summary><ul>${preset.notes.map((note) => `<li>${note}</li>`).join("")}<li>${presetCatalog.colonize_note}</li><li>${presetCatalog.fresh_air_note}</li></ul></details>`;
+}
+
+function previewPreset(id) {
+  previewId = id;
+  byId("preset-error").textContent = "";
+  byId("preset-detail").innerHTML = presetDetail(findPreset(id));
+  renderPresets();
 }
 
 function renderPresets() {
   const activeId = snapshot?.status?.preset;
-  const live = Boolean(snapshot?.status) && snapshot.connected !== "offline";
-  const rows = presetCatalog.presets.map((preset) => `
-    <li><button class="preset-row" data-use="${preset.id}" aria-pressed="${preset.id === activeId}" ${live ? "" : "disabled"}>
-      <span>${preset.name.toUpperCase()}</span>
-      <small>fruit ${range(preset.fruit.rh, "%")} RH</small>
-    </button></li>`).join("");
-  byId("presets-body").innerHTML = `
-    <div class="presets-body">
-      <ul class="preset-list">${rows}</ul>
-      <div class="preset-detail">${presetDetail(findPreset(activeId))}</div>
-    </div>`;
+  const live = Boolean(snapshot?.status) && !serverError && snapshot.connected !== "offline";
+  for (const row of byId("preset-list").querySelectorAll("button")) {
+    row.setAttribute("aria-pressed", row.dataset.id === previewId);
+    row.querySelector("small").hidden = row.dataset.id !== activeId;
+    row.disabled = applyingPreset;
+  }
+  const apply = byId("preset-apply");
+  byId("preset-action").hidden = !previewId || previewId === activeId;
+  apply.disabled = applyingPreset || !live || byId("preset-action").hidden;
+  if (applyingPreset) apply.textContent = "Applying…";
+  else if (!live) apply.textContent = "Device unavailable";
+  else if (previewId) apply.textContent = `Use ${findPreset(previewId).name}`;
 }
 
-byId("presets-body").addEventListener("click", (event) => {
-  const row = event.target.closest("[data-use]");
-  if (row && row.getAttribute("aria-pressed") !== "true") usePreset(row.dataset.use);
+byId("preset-apply").addEventListener("click", () => usePreset(previewId));
+byId("preset-list").addEventListener("click", (event) => {
+  const row = event.target.closest("button");
+  if (row && row.dataset.id !== previewId) previewPreset(row.dataset.id);
 });
 
 // Firmware defaults (docs/rules.md › The Band Table), shown until the device reports its own values.
@@ -630,8 +708,13 @@ byId("help-open").addEventListener("click", () => {
 byId("help-close").addEventListener("click", () => byId("help").close());
 byId("presets-close").addEventListener("click", () => byId("presets").close());
 byId("preset-open").addEventListener("click", () => {
-  renderPresets();
+  byId("preset-list").innerHTML = presetCatalog.presets.map((preset) => `
+    <li><button class="preset-row" data-id="${preset.id}">
+      ${preset.name}<small>Active</small>
+    </button></li>`).join("");
+  if (!applyingPreset) previewPreset(findPreset(snapshot?.status?.preset)?.id ?? null);
   byId("presets").showModal();
+  byId("presets").scrollTop = 0;
 });
 // A target check alone also fires on the dialog's scrollbar and on drags released outside.
 document.querySelectorAll("dialog.help").forEach((dialog) => dialog.addEventListener("click", (event) => {
@@ -642,8 +725,13 @@ document.querySelectorAll("dialog.help").forEach((dialog) => dialog.addEventList
 
 document.querySelectorAll("[data-key]").forEach((key) =>
   key.addEventListener("click", () => sendKey(key.dataset.key)));
-byId("phase").addEventListener("click", () => setPhase(otherPhase(currentPhase(snapshot?.status))));
+document.querySelectorAll("[data-phase]").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.phase !== currentPhase(snapshot?.status)) setPhase(button.dataset.phase);
+  });
+});
 
+render();
 fetchPresets();
 fetchState();
 setInterval(fetchState, POLL_MS);
