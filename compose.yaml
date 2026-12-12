@@ -2,12 +2,45 @@ services:
   mqtt:
     image: eclipse-mosquitto:2
     command: mosquitto -c /mosquitto-no-auth.conf
-    ports: ["1883:1883"]
     restart: unless-stopped
   server:
     image: ghcr.io/genoux/monotub-server:${MONOTUB_VERSION:-latest}
-    ports: ["${HTTP_PORT:-8001}:8001"]
     environment:
       MQTT_URL: mqtt://mqtt:1883
     depends_on: [mqtt]
     restart: unless-stopped
+  gateway:
+    image: haproxy:3.2-alpine@sha256:eafff59d618230cbbfac285637a1d4e8320b44f36d5fafde41926e86b2bb126e
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8001}:8001"
+      - "${MQTT_BIND_IP:?Set the home server LAN IPv4 address}:1883:1883"
+    depends_on: [server, mqtt]
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-eu", "-c"]
+    command:
+      - |
+        gateway=$$(ip -4 route show default | awk 'NR == 1 {print $$3}')
+        cat > /tmp/monotub.cfg <<EOF
+        defaults
+          timeout connect 5s
+          timeout client 2m
+          timeout server 2m
+
+        resolvers docker
+          nameserver dns 127.0.0.11:53
+          hold valid 5s
+
+        listen panel
+          mode http
+          bind :8001
+          http-request deny unless { src $$gateway }
+          http-request deny unless { req.hdr_ip(X-Forwarded-For,-1) ${PANEL_CLIENTS:?Set the allowed Tailscale IPs} }
+          server api server:8001 resolvers docker init-addr libc,none
+
+        listen broker
+          mode tcp
+          bind :1883
+          tcp-request connection reject unless { src ${ESP32_IP:?Set the ESP32 LAN IPv4 address} }
+          server mqtt mqtt:1883 resolvers docker init-addr libc,none
+        EOF
+        exec haproxy -db -f /tmp/monotub.cfg

@@ -41,20 +41,40 @@ move a configured board. When that network is not reachable at boot, it opens a 
 
 Humidity control keeps running while the hotspot is open. The broker must still be reachable as
 `homeserver.local` on the new network (see the `mqtt` serial command above to point it elsewhere).
+Update the LAN addresses in the server's `.env` when moving either device.
 
 ## Running the server
 
 Locally, from source, with a throwaway broker:
 
 ```sh
-docker run --rm -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+docker run --rm -p 127.0.0.1:1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
 cd server && bun run dev
 ```
 
-Deployment runs the published image: tagging a release makes CI push
-`ghcr.io/genoux/monotub-server` (the Services standard). Paste `compose.yaml` into Portainer or a ZimaOS
-custom app; set `MONOTUB_VERSION` to pin a version and `HTTP_PORT` to move the panel. The first
-published package must be made public once in the GitHub package settings.
+## Private deployment
+
+The home server uses `compose.yaml` with the published `ghcr.io/genoux/monotub-server`
+image. Copy `.env.example` to `.env` beside the Compose file and set these values.
+
+- `MQTT_BIND_IP` is the home server's LAN IPv4 address.
+- `ESP32_IP` is the board's LAN IPv4 address. Reserve both LAN addresses in DHCP.
+  MQTT uses the source address to filter connections. A different device assigned
+  the board's address would inherit that access.
+- `PANEL_CLIENTS` is a quoted, space-separated list of individual Tailscale
+  IPv4 and IPv6 addresses for the devices allowed to open the panel.
+  Update the list when adding, replacing or retiring a device.
+
+Run `docker compose -p monotub up -d` from the directory containing both files.
+After a change to the addresses, run the same command to refresh the gateway.
+Keep the broker and web server ports unpublished. Only the gateway binds
+the LAN address for MQTT and loopback for the web panel.
+
+Point Tailscale Serve at `http://127.0.0.1:8001`. Set `HTTP_PORT` to change
+the local port and update the proxy target to match. The gateway trusts the
+last `X-Forwarded-For` address only from the Docker host. Use a local proxy
+that sets this to the actual client address. Opening the local port directly
+without a forwarded client address returns 403.
 
 ## Web panel
 

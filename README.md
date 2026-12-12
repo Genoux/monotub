@@ -18,7 +18,8 @@ your Wi-Fi, and flash the board over USB:
 cd esp32 && pio run -e esp32dev -t upload
 ```
 
-Run the server from `compose.yaml`, or locally next to an MQTT broker with
+Follow the [private deployment instructions](docs/setup.md#private-deployment)
+to set the allowed devices in `.env` and start Compose, or run locally next to an MQTT broker with
 `cd server && bun run dev`. Open the server in a browser or
 [add the panel to your iPhone Home Screen](docs/setup.md#web-panel).
 
