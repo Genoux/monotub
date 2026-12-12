@@ -19,12 +19,8 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            tui
-            desktop
+          workspaces: tui
       - uses: oven-sh/setup-bun@v2
-      - name: Tauri system libraries
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
 
       - name: Check
         run: scripts/check

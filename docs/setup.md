@@ -56,18 +56,17 @@ Deployment runs the published image: tagging a release makes CI push
 custom app; set `MONOTUB_VERSION` to pin a version and `HTTP_PORT` to move the panel. The first
 published package must be made public once in the GitHub package settings.
 
-## Panel and desktop widget
+## Web panel
 
-The server serves the control panel at `https://monotub.tail2e56f0.ts.net` (tailnet only). On an
-iPhone, open it in Safari and use Share › Add to Home Screen.
+Connect to Tailscale and open [Monotub](https://monotub.tail2e56f0.ts.net/) in
+your browser. The home server serves the panel and its API, so you can turn
+off your PC and still check the tub from your phone.
 
-The desktop widget wraps the same page in a fixed 680×400 frameless window with a tray icon. When the server is unreachable it shows a "connecting" screen and opens the panel as soon as it answers:
+On iPhone, open the link in Safari and choose **Share › Add to Home Screen**.
+Keep Tailscale connected when you open the app away from home. Check the
+last report time for freshness. The **?** button explains the current rules.
 
-```sh
-cd desktop && cargo build --release
-install -Dm755 target/release/monotub ~/.local/bin/monotub
-```
-
-Left-click the tray icon to show or hide it; closing the window only hides it. Launching it again
-shows the running widget instead of adding a second tray icon. The tray menu's **Start at login**
-checkbox adds or removes its login entry; to turn the widget off for good, untick it and choose **Quit**. The `?` button in the panel explains the current automation rules, using the values the device reports.
+Tap the preset name to preview the settings for each phase. The **Active**
+label marks the current preset. Choose **Use** to apply the preview, or close
+the picker to cancel. Tapping **Colonize** or **Fruit** changes the phase
+immediately. **AUTO** controls whether the device runs those settings.

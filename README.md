@@ -1,10 +1,11 @@
-<img src="desktop/icons/icon.svg" width="80" alt="">
+<img src="server/public/icon.svg" width="80" alt="">
 
 # Monotub
 
 Monotub keeps a tub of edible mushrooms at the right humidity. An ESP32 reads one
-humidity sensor and switches a mister and a fan. A server, a terminal UI and a
-desktop widget show what it's doing and let you take over.
+humidity sensor and switches a mister and a fan. Open the home server's web
+panel on your phone or computer to check the latest readings and take over.
+There's also a [terminal client](tui/README.md).
 
 ![The Monotub panel with the tub in its healthy band](.github/assets/screenshot.png)
 
@@ -18,11 +19,8 @@ cd esp32 && pio run -e esp32dev -t upload
 ```
 
 Run the server from `compose.yaml`, or locally next to an MQTT broker with
-`cd server && bun run dev`. The desktop widget is optional:
-
-```sh
-cd desktop && cargo build --release
-```
+`cd server && bun run dev`. Open the server in a browser or
+[add the panel to your iPhone Home Screen](docs/setup.md#web-panel).
 
 How the humidity rules work is in [docs/rules.md](docs/rules.md). Flashing over
 Wi-Fi, moving the box and deploying the server are in [docs/setup.md](docs/setup.md).

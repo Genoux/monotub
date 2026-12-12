@@ -43,5 +43,3 @@ dist/
 .engram/
 .atl/
 .impeccable/
-desktop/target/
-desktop/gen/
