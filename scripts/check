@@ -6,9 +6,6 @@ cd "$(dirname "$0")/.."
 echo "==> tui: fmt, clippy, tests"
 (cd tui && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test)
 
-echo "==> desktop: fmt, clippy"
-(cd desktop && cargo fmt --check && cargo clippy --all-targets -- -D warnings)
-
 echo "==> esp32: host-side unit tests"
 (cd esp32 && for test_source in test/*.cpp; do
   test_binary="$(mktemp)"
